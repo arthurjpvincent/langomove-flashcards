@@ -1,3 +1,8 @@
+/* Police hébergée avec le manuel (Fira Sans, licence SIL OFL 1.1, fonts/OFL.txt) : aucun appel à un service tiers, et le manuel garde sa police hors réseau. */
+@font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 400; font-display: swap; src: url(fonts/fira-sans-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 500; font-display: swap; src: url(fonts/fira-sans-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 600; font-display: swap; src: url(fonts/fira-sans-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: "Fira Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url(fonts/fira-sans-latin-700-normal.woff2) format("woff2"); }
 :root { --bg: #f7f5f0; --ink: #1c1917; --mut: #57534e; --line: #d6d3d1; --card: #fff; --e: #c2410c; --j: #0f766e; --r: #6d28d9; --a: #0f766e; --pr: #9a3412; }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -122,11 +127,11 @@ body.play #app { padding-bottom: calc(16px + env(safe-area-inset-bottom)); displ
 
 @media (min-width: 700px) {
   .tiles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .film { overflow: visible; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; } .vue { width: auto; }
+  .film { overflow: visible; display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); margin: 0; padding: 0; } .vue { width: auto; }
   .list.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   body.play #app { max-width: 560px; }
 }
-@media print { #nav, .video, .btns { display: none; } details { border: 0; } details > .in { display: block; } }
+@media print { #nav, .video, .btns, .lang, .per, .cp, .foot { display: none; } details { border: 0; } details > .in { display: block; } .card.el { break-inside: avoid; } body { background: #fff; } }
 
 /* langue, carnet, préparer */
 #app { position: relative; }
@@ -162,3 +167,30 @@ body.play #app { padding-bottom: calc(16px + env(safe-area-inset-bottom)); displ
 @keyframes heroin { 0% { filter: brightness(1.7) saturate(.6); } 100% { filter: none; } }
 .flash .chg { animation: wash 1.4s ease-out; border-radius: 12px; } .flash .hero, .flash .thbar { animation: heroin .7s ease-out; }
 @media (prefers-reduced-motion: reduce) { .flash .chg, .flash .hero, .flash .thbar { animation: none; } }
+
+/* 26/11/2026 : outils (Voice check, relevés et livret scolaire, données) */
+.tools { display: grid; gap: 10px; } .foot { margin-top: 22px; }
+.btn svg { width: 20px; height: 20px; flex: none; } .btns.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vcard { background: #fff; border: 1.5px solid var(--a); border-radius: 14px; padding: 16px 14px; margin-top: 8px; display: flex; flex-direction: column; gap: 4px; text-align: center; }
+.vcard b { font-size: clamp(26px, 8vw, 38px); line-height: 1.1; } .vcard i { font-style: normal; color: var(--pr); font-weight: 500; font-size: 19px; } .vcard span { color: var(--mut); font-size: 15px; }
+.vbtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; } .vbtns .btn { min-height: 60px; font-size: 15px; line-height: 1.2; }
+.mic { width: 12px; height: 18px; border-radius: 6px; background: currentColor; display: inline-block; flex: none; }
+#vres { margin-top: 10px; min-height: 8px; }
+.vmsg { background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px; } .vmsg > b { display: block; font-size: 18px; margin-bottom: 4px; }
+.vmsg.ok { border-color: #166534; background: #f0fdf4; } .vmsg.mid { border-color: #b45309; background: #fffbeb; } .vmsg.no { border-color: #b91c1c; background: #fef2f2; }
+.vmsg.live { display: flex; align-items: center; gap: 10px; font-weight: 600; } .vmsg.live .lnk { margin-left: auto; }
+.pulse { width: 14px; height: 14px; border-radius: 7px; background: #b91c1c; flex: none; animation: pulse 1s ease-in-out infinite; } @keyframes pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.vbar { height: 12px; border-radius: 6px; background: #e7e5e4; overflow: hidden; margin-bottom: 8px; } .vbar span { display: block; height: 100%; background: #166534; } .vmsg.mid .vbar span { background: #b45309; } .vmsg.no .vbar span { background: #b91c1c; }
+.vtip { font-size: 16px; } .vtip i { font-style: normal; color: var(--pr); font-weight: 500; }
+.vnav { margin-top: 12px; } .vnav .prev { color: var(--ink); border-color: var(--ink); } .vnav .next { background: var(--ink); color: #fff; }
+.vlist { margin: 0; padding-left: 28px; } .vlist a { display: inline-flex; min-height: 40px; align-items: center; text-decoration: none; } .vlist b { font-weight: 500; }
+.vlist li.ok b::after { content: " ✓"; color: #166534; font-weight: 700; } .vlist li.try b::after { content: " …"; color: #b45309; font-weight: 700; } .vlist li.cur b { font-weight: 700; text-decoration: underline; }
+.addrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; } .addrow .btn { width: auto; min-height: 48px; }
+.seg.s4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg.s4 button { font-size: 12.5px; padding: 0 2px; line-height: 1.15; }
+.per { display: flex; flex-wrap: wrap; gap: 10px; } .per label { font-size: 14px; display: inline-flex; align-items: center; gap: 6px; } .per input { height: 44px; border: 1.5px solid var(--ink); border-radius: 10px; padding: 0 8px; font: inherit; background: #fff; }
+.ct { display: block; } .cp { padding: 8px 0 0; min-height: 40px; }
+.el h3 { margin: 0 0 6px; font-size: 17px; } .lvt { width: 100%; border-collapse: collapse; font-size: 14px; } .lvt th { text-align: left; font-weight: 500; padding: 3px 6px 3px 0; } .lvt td { padding: 3px 4px; white-space: nowrap; } .lvt td:nth-child(2) { font-weight: 700; }
+.lvt .l0 { color: var(--mut); font-weight: 400 !important; } .lvt .l1 { color: #9a3412; } .lvt .l2 { color: #1d4ed8; } .lvt .l3, .lvt .l4 { color: #166534; }
+ul.plain { padding-left: 20px; margin: 0 0 8px; }
+@media (min-width: 700px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
