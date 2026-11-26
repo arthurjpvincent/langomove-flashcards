@@ -194,3 +194,23 @@ body.play #app { padding-bottom: calc(16px + env(safe-area-inset-bottom)); displ
 .lvt .l0 { color: var(--mut); font-weight: 400 !important; } .lvt .l1 { color: #9a3412; } .lvt .l2 { color: #1d4ed8; } .lvt .l3, .lvt .l4 { color: #166534; }
 ul.plain { padding-left: 20px; margin: 0 0 8px; }
 @media (min-width: 700px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* --- 26/11/2026 (après-midi) : première séance, bouton collé en bas, Voice check par le service de langomove.fr, fiche de préparation --- */
+.first { background: #fff; border: 1.5px solid var(--a); border-radius: 14px; padding: 12px 14px; margin: 12px 0 4px; }
+.first > b { display: block; font-size: 19px; line-height: 1.2; margin: 2px 0 4px; } .first p { margin: 0; font-size: 15px; } .first .btn { min-height: 52px; font-size: 15px; line-height: 1.2; }
+.a2hs { background: #fff; border: 1px dashed var(--line); border-radius: 10px; padding: 4px 4px 4px 12px; display: flex; align-items: center; gap: 6px; margin-top: 14px; } .a2hs .lnk { margin-left: auto; }
+.chip.r5 { border-color: #0369a1; color: #0369a1; } .chip.r5[aria-pressed="true"] { background: #0369a1; color: #fff; }
+.btns.stick { position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); z-index: 4; padding: 10px 0 8px; margin-top: 16px; background: linear-gradient(to top, var(--bg) 72%, rgba(247, 245, 240, 0)); }
+.vmeter { flex: 1 1 60px; max-width: 120px; height: 10px; border-radius: 5px; background: #e7e5e4; overflow: hidden; } .vmeter i { display: block; height: 100%; width: 0; background: #166534; transition: width .05s linear; }
+.vring { height: 4px; border-radius: 2px; background: #e7e5e4; overflow: hidden; margin-top: 6px; } .vring i { display: block; height: 100%; width: 0; background: var(--a); }
+.vsc { font-size: 13.5px; font-weight: 600; color: var(--mut); margin-left: 6px; }
+.vfr { font-size: 17px; margin: 6px 0; line-height: 1.5; } .vfr .lb { font-size: 13.5px; color: var(--mut); display: block; } .vfr .sy { font-weight: 600; }
+.vfr .sy.sd { border-radius: 4px; padding: 0 3px; color: var(--ink); } .vfr .sy.sdn { background: #fde68a; } .vfr .sy.sdw { background: #fecaca; } .vfr .sy.sdg { background: #bbf7d0; } .vfr .dec { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.vsame { font-size: 14px; color: #166534; font-weight: 600; } .vperf { font-weight: 700; color: #166534; margin: 4px 0; }
+.vbon { border-left: 4px solid #166534; padding: 2px 0 2px 10px; margin: 8px 0; } .vbon p { margin: 3px 0; }
+.vdet { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 6px; } .vw { margin: 8px 0; } .vw > b { font-size: 17px; }
+.vph { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; } .vph span { display: inline-flex; flex-direction: column; align-items: center; min-width: 34px; border-radius: 6px; padding: 3px 5px; background: #dcfce7; border: 1px solid #166534; font-size: 15px; line-height: 1.2; }
+.vph span b { font-weight: 700; } .vph span i { font-style: normal; color: var(--mut); font-size: 13px; } .vph span em { font-style: normal; font-size: 12px; font-weight: 700; }
+.vph .k-near { background: #fef3c7; border-color: #b45309; } .vph .k-wrong, .vph .k-missing, .vph .k-extra { background: #fee2e2; border-color: #b91c1c; }
+.card.fz h2 { margin: 0 0 2px; font-size: 18px; } .card.fz p { margin: 5px 0; } .card.fz { break-inside: avoid; }
+@media print { .first, .a2hs, .status, .top a.small, #veng, .lang, .btns { display: none !important; } body { font-size: 10.5pt; } #app { max-width: none; padding: 0; min-height: 0; } h1 { font-size: 19pt; } .card.fz { border-color: #999; padding: 5px 9px; margin-bottom: 5px; } .card.fz h2 { font-size: 12pt; } .card.fz p { margin: 2.5px 0; } .card.fz .small, .small { font-size: 9pt; } .pill { font-size: 8.5pt; padding: 0 4px; } }

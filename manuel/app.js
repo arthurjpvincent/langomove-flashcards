@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var MD = window.MD, app = document.getElementById('app'), nav = document.getElementById('nav');
-  var CACHE = 'manuel-v3', LANG = 'fr', M, G, TH, FLAGS = {};
+  var CACHE = 'manuel-v4', LANG = 'fr', M, G, TH, FLAGS = {};
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var cap = function (s) { return s.replace(/^./, function (c) { return c.toUpperCase(); }); };
   var fold = function (s) { s = String(s == null ? '' : s).toLowerCase(); return s.normalize ? s.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : s; };
@@ -71,9 +71,13 @@
 
   /* ---------- carnet : stockage sur l'appareil ---------- */
   var KEY = 'aem-carnet-v1', DB = { v: 1, classe: '', seances: [] }, persists = true;
-  try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && o.seances) DB = o; } localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { persists = false; }
+  /* Mode interne (Planet Citizens) : le carnet, les relevés par élève et la synthèse pour le livret ne servent que sur un appareil où l'on a ouvert #/interne.
+     Pour les enseignants, le manuel n'enregistre rien sur la classe ni sur les élèves (décision d'Arthur du 26/11/2026). */
+  var IKEY = 'aem-interne-v1', INT = false;
+  try { INT = localStorage.getItem(IKEY) === '1'; } catch (e) {}
+  if (INT) { try { var raw = localStorage.getItem(KEY); if (raw) { var o = JSON.parse(raw); if (o && o.seances) DB = o; } localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { persists = false; } }
   DB.eleves = DB.eleves || []; DB.rel = DB.rel || []; DB.niv = DB.niv || '';        /* élèves (prénom ou initiales), relevés par élève, niveau de la classe */
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { persists = false; } }
+  function save() { if (!INT) return; try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { persists = false; } }
   function rec(id) { return DB.seances.filter(function (s) { return s.id === id; })[0]; }
   function newRec(theme, niv, jeux, fait) { var r = { id: 's' + Date.now().toString(36), d: today(), theme: theme, niv: niv || '', jeux: jeux.map(function (j) { return { k: j.k, plus: j.plus || '', suite: '', obs: {} }; }), note: '', fait: !!fait }; DB.seances.unshift(r); save(); return r; }
   function stats() {
@@ -116,7 +120,7 @@
   function listHtml() {
     var q = fold(st.q.trim());
     var out = M.games.filter(function (g) {
-      if (st.mom && g.ms.indexOf(st.mom) < 0) return false;
+      if (st.mom === '5') { if (!g.rit) return false; } else if (st.mom && g.ms.indexOf(st.mom) < 0) return false;
       if (st.th && g.theme !== st.th && !g.themes.some(function (t) { return t.id === st.th; })) return false;
       if (!q) return true;
       var words = (TH[g.theme].six || []).map(function (w) { return w.en + ' ' + w.fr; }).join(' ');
@@ -125,12 +129,28 @@
     if (!out.length) return '<p class="empty">' + L.none + '</p>';
     return '<ul class="list two">' + out.map(function (g) { return row(g, H('jeu/' + g.k + (st.th && st.th !== g.theme ? '/' + st.th : ''))); }).join('') + '</ul>';
   }
+  function pspec(theme, niv, ks) { return (theme || '-') + '~' + (niv || '-') + '~' + ks.join('.'); }
+  function first() {                       /* « Ma première séance » : deux jeux que l'on connaît en français, quatre phrases */
+    var f = M.premiere; if (!f) return '';
+    return '<div class="first"><span class="kick">' + L.f0 + '</span><b>' + esc(f.jeux.map(function (k) { return G[k].titre; }).join(' · ')) + '</b><p>' + L.f1 + '</p><div class="btns two"><a class="btn" href="' + H('voix/ps/-/0') + '">' + L.f2 + '</a><a class="btn acc" href="' + H('go/p/' + pspec('', 'cp', f.jeux) + '/0/0') + '">' + L.launch + '</a></div></div>';
+  }
+  function a2hs() {                        /* invitation à poser le manuel sur l'écran d'accueil ; se referme pour de bon */
+    var alone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone, seen = false;
+    try { seen = localStorage.getItem('aem-a2hs') === '1'; } catch (e) {}
+    return alone || seen ? '' : '<p class="a2hs small">' + L.a2 + ' <button class="lnk" id="a2x">' + L.a2x + '</button></p>';
+  }
+  function copyText(text, st, ok) {
+    var done = function () { if (st) st.textContent = ok; };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function () { fallback(); }); } else fallback();
+    function fallback() { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); done(); } catch (e) {} ta.remove(); }
+  }
   function home() {
     var chip = function (v, l, c) { return '<button class="chip ' + c + '" data-mom="' + v + '" aria-pressed="' + (st.mom === v) + '">' + l + '</button>'; };
-    app.innerHTML = top(L.kick, L.h24) + '<div class="search"><label for="q">' + L.search + '</label><input id="q" type="search" autocomplete="off" placeholder="' + L.sph + '" value="' + esc(st.q) + '"></div>' +
-      '<div class="chips">' + chip('', L.all, '') + chip('é', L.mom['é'], 'e') + chip('j', L.mom.j, 'j') + chip('r', L.mom.r, 'r') +
+    app.innerHTML = top(L.kick, L.h24) + first() + '<div class="search"><label for="q">' + L.search + '</label><input id="q" type="search" autocomplete="off" placeholder="' + L.sph + '" value="' + esc(st.q) + '"></div>' +
+      '<div class="chips">' + chip('', L.all, '') + chip('é', L.mom['é'], 'e') + chip('j', L.mom.j, 'j') + chip('r', L.mom.r, 'r') + chip('5', L.rit, 'r5') +
       '<label class="small" for="th" style="align-self:center">' + L.theme + '</label><select class="sel" id="th"><option value="">' + L.allth + '</option>' + M.themes.map(function (t) { return '<option value="' + t.id + '"' + (st.th === t.id ? ' selected' : '') + '>' + esc(t.nom) + '</option>'; }).join('') + '</select></div><div id="lst">' + listHtml() + '</div>' +
-      '<h2>' + L.tools + '</h2><div class="tools"><a class="row" href="' + H('voix') + '"><span class="tx"><b>Voice check</b><span>' + L.vtag + '</span></span><span class="go" aria-hidden="true"></span></a><a class="row" href="' + H('livret') + '"><span class="tx"><b>' + L.hlv + '</b><span>' + L.lvtag + '</span></span><span class="go" aria-hidden="true"></span></a></div>' + foot();
+      '<h2>' + (INT ? L.tools : L.tool1) + '</h2><div class="tools"><a class="row" href="' + H('voix') + '"><span class="tx"><b>Voice check</b><span>' + L.vtag + '</span></span><span class="go" aria-hidden="true"></span></a>' + (INT ? '<a class="row" href="' + H('livret') + '"><span class="tx"><b>' + L.hlv + '</b><span>' + L.lvtag + '</span></span><span class="go" aria-hidden="true"></span></a>' : '') + '</div>' + a2hs() + foot();
+    var ax = document.getElementById('a2x'); if (ax) ax.addEventListener('click', function () { try { localStorage.setItem('aem-a2hs', '1'); } catch (e) {} ax.parentNode.remove(); });
     var upd = function () { document.getElementById('lst').innerHTML = listHtml(); };
     document.getElementById('q').addEventListener('input', function (e) { st.q = e.target.value; upd(); });
     document.getElementById('th').addEventListener('change', function (e) { st.th = e.target.value; upd(); });
@@ -194,9 +214,9 @@
       (g.eleve.length ? '<div class="who">' + L.el + '</div>' + g.eleve.map(function (s) { return ph(s); }).join('') : '') +
       '<div class="btns"><a class="btn" href="' + H('voix/j/' + k + (v ? '~' + cur : '') + '/0') + '">' + L.vbtn + '</a></div>' +
       '<h2>' + L.disp + tg('dispositif') + '</h2><p class="' + cg('dispositif').trim() + '">' + esc(g.dispositif) + '</p>' +
-      card('vig', L.vig, g.vig, ' vig') + '<div class="btns"><a class="btn acc" href="' + H('go/j/' + g.k + (v ? '~' + cur : '') + '/0') + '">' + L.room + '</a></div>' +
+      card('vig', L.vig, g.vig, ' vig') +
       '<h2>' + L.vocab + esc(M.thn[cur].toLowerCase()) + '</h2>' + vocab(cur) + det(L.objobs + tg('langue', 'observe'), obj) + det(L.vars + tg('simp', 'comp', 'intens'), vars) + g.extra.map(function (x) { return det(esc(x.t), x.h); }).join('') + more +
-      '<p class="small" style="margin-top:14px">' + L.altname + alt + '</p>';
+      '<p class="small" style="margin-top:14px">' + L.altname + alt + '</p><div class="btns stick"><a class="btn acc" href="' + H('go/j/' + g.k + (v ? '~' + cur : '') + '/0') + '">' + L.room + '</a></div>';
     var vb = document.getElementById('vbtn'), showVid = function (auto) { document.getElementById('vid').innerHTML = '<div class="video"><video controls playsinline preload="metadata"' + (auto ? ' autoplay' : '') + ' src="' + esc(g.video) + '"></video></div>'; vb.parentNode.style.display = 'none'; };
     vb.addEventListener('click', function () { showVid(true); var b = document.getElementById('vid'); if (b.scrollIntoView) b.scrollIntoView({ block: 'center' }); });
     if (FLAGS.video) showVid(false);            /* le QR code de la fiche papier ouvre la fiche, vidéo en tête */
@@ -248,7 +268,7 @@
     var on = sel(i); document.documentElement.style.setProperty('--a', '#c2410c');
     app.innerHTML = top(L.kready, M.thn[s.theme], [H('seances'), L.backse]) + '<p id="tot" class="small"></p><p class="small">' + L.keep + '</p><ul class="list">' +
       s.jeux.map(function (j, n) { var g = G[j.k]; return '<li class="sl"><span class="bar m' + MC[g.m] + '"></span><label><input type="checkbox" data-n="' + n + '"' + (on[n] ? ' checked' : '') + '><span class="tx"><span>' + L.mom[g.m] + ' · ' + esc(g.duree) + '</span><b>' + esc(j.nom) + '</b></span></label><a href="' + H('jeu/' + g.k + (g.themes.some(function (t) { return t.id === s.theme; }) ? '/' + s.theme : '')) + '">' + L.fiche + '</a></li>'; }).join('') + '</ul>' +
-      '<div class="btns"><a class="btn acc" id="go" href="' + H('go/s/' + i + '/0/0') + '">' + L.launch + '</a><a class="btn" href="' + H('voix/se/' + i + '/0') + '">' + L.vbtn4 + '</a></div><p class="status" id="off"></p><h2>' + L.sixof + esc(M.thn[s.theme].toLowerCase()) + '</h2>' + vocab(s.theme);
+      '<div class="btns"><a class="btn acc" id="go" href="' + H('go/s/' + i + '/0/0') + '">' + L.launch + '</a><a class="btn" href="' + H('voix/se/' + i + '/0') + '">' + L.vbtn4 + '</a><a class="btn" href="' + H('fiche/s/' + i) + '">' + L.fbtn + '</a></div><p class="status" id="off"></p><p class="small">' + L.spk + '</p><h2>' + L.sixof + esc(M.thn[s.theme].toLowerCase()) + '</h2>' + vocab(s.theme);
     var tot = function () { var ks = s.jeux.filter(function (_, n) { return on[n]; }).map(function (j) { return j.k; }); document.getElementById('tot').textContent = nGames(ks.length) + ' · ' + range(ks); document.getElementById('go').style.visibility = ks.length ? 'visible' : 'hidden'; };
     app.querySelectorAll('input[data-n]').forEach(function (b) { b.addEventListener('change', function () { on[+b.getAttribute('data-n')] = b.checked; tot(); }); });
     tot(); precache(s.jeux.map(function (j) { return { g: G[j.k], theme: s.theme }; }), document.getElementById('off'));
@@ -264,30 +284,74 @@
       return { g: g, sc: sc, tot: (sc ? sc + bonus : 0), known: known, again: again };
     }).sort(function (a, b) { return b.tot - a.tot || a.g.n - b.g.n; });
   }
+  function slots() { return prep.niv === 'cpl' ? ['é', 'j', 'j', 'r'] : ['é', 'j', 'r']; }       /* 30 minutes, trois jeux ; format long du CP : 45 minutes, quatre jeux */
   function proposal() {
-    var S = stats(), slots = prep.niv === 'gs' ? ['é', 'j', 'r'] : ['é', 'j', 'j', 'r'], used = [], out = [];
-    slots.forEach(function (m, i) { var c = candidates(m, used, S); if (!c.length) return; var p = c[(prep.off[i] || 0) % c.length]; used.push(p.g.k); out.push(p); });
+    var S = stats(), used = [], out = [];
+    slots().forEach(function (m, i) { var c = candidates(m, used, S); if (!c.length) return; var p = c[(prep.off[i] || 0) % c.length]; used.push(p.g.k); out.push(p); });
     return out;
   }
   function preparer() {
-    document.documentElement.style.setProperty('--a', '#5b21b6');
+    document.documentElement.style.setProperty('--a', INT ? '#5b21b6' : '#c2410c');
     var chip = function (grp, v, l) { return '<button class="chip" data-' + grp + '="' + v + '" aria-pressed="' + (prep[grp] === v) + '">' + esc(l) + '</button>'; };
-    var P = proposal();
-    app.innerHTML = top(L.kprep, L.hprep, [H('carnet'), L.backcar]) +
+    var P = proposal(), ks = P.map(function (p) { return p.g.k; }), sl = slots(), nv = prep.niv === 'gs' ? 'gs' : 'cp', spec = pspec(prep.theme, nv, ks);
+    app.innerHTML = top(L.kprep, INT ? L.hprep : L.hprep2, INT ? [H('carnet'), L.backcar] : [H('seances'), L.backse]) +
       '<h2>' + L.q1 + '</h2><div class="chips">' + M.themes.map(function (t) { return chip('theme', t.id, thChip(t.id)); }).join('') + '</div>' +
-      '<h2>' + L.q2 + '</h2><div class="chips">' + chip('niv', 'gs', L.gs) + chip('niv', 'cp', L.cp) + '</div>' +
-      '<h2>' + L.q3 + '</h2><div class="chips">' + chip('mode', 'connus', L.connus) + chip('mode', 'nouveaux', L.nouveaux) + '</div>' +
-      '<h2>' + L.prop + ' · ' + range(P.map(function (p) { return p.g.k; })) + '</h2><ul class="list">' + P.map(function (p, i) {
-        var tags = [L.mom[p.g.ms.indexOf(['é', 'j', 'j', 'r'][prep.niv === 'gs' && i === 2 ? 3 : i]) >= 0 ? ['é', 'j', 'j', 'r'][prep.niv === 'gs' && i === 2 ? 3 : i] : p.g.m], p.g.duree, p.again ? L.again : (p.known ? L.already : L.newg)];
+      '<h2>' + L.q2 + '</h2><div class="chips">' + chip('niv', 'gs', L.gs) + chip('niv', 'cp', L.cp) + chip('niv', 'cpl', L.cpl) + '</div>' +
+      (INT ? '<h2>' + L.q3 + '</h2><div class="chips">' + chip('mode', 'connus', L.connus) + chip('mode', 'nouveaux', L.nouveaux) + '</div>' : '') +
+      '<h2>' + L.prop + ' · ' + range(ks) + '</h2><ul class="list">' + P.map(function (p, i) {
+        var tags = [L.mom[p.g.ms.indexOf(sl[i]) >= 0 ? sl[i] : p.g.m], p.g.duree];
+        if (INT) tags.push(p.again ? L.again : (p.known ? L.already : L.newg));
         if (!p.sc) tags.push(L.nover);
         return '<li class="sl"><span class="bar m' + MC[p.g.m] + '"></span><label><span class="tx"><span>' + esc(tags.join(' · ')) + '</span><b>' + esc(shortT(p.g)) + '</b></span></label><button class="lnk" data-swap="' + i + '">' + L.swap + '</button></li>';
       }).join('') + '</ul><p class="small" style="margin-top:8px">' + L.prepnote + '</p>' +
-      '<div class="btns"><button class="btn acc" id="pgo">' + L.launch + '</button><button class="btn" id="pkeep">' + L.later + '</button></div>';
+      '<div class="btns"><button class="btn acc" id="pgo">' + L.launch + '</button>' + (INT ? '<button class="btn" id="pkeep">' + L.later + '</button>' : '') +
+      '<a class="btn" href="' + H('fiche/p/' + spec) + '">' + L.fbtn + '</a><button class="btn" id="psh">' + L.fshare + '</button></div><p class="status" id="pst"></p>';
     ['theme', 'niv', 'mode'].forEach(function (grp) { app.querySelectorAll('[data-' + grp + ']').forEach(function (b) { b.addEventListener('click', function () { prep[grp] = b.getAttribute('data-' + grp); prep.off = {}; keepScroll = true; route(); }); }); });
     app.querySelectorAll('[data-swap]').forEach(function (b) { b.addEventListener('click', function () { var i = b.getAttribute('data-swap'); prep.off[i] = (prep.off[i] || 0) + 1; keepScroll = true; route(); }); });
-    var mk = function () { return newRec(prep.theme, prep.niv, P.map(function (p) { return { k: p.g.k }; }), false); };
-    document.getElementById('pgo').addEventListener('click', function () { location.hash = H('go/c/' + mk().id + '/0/0'); });
-    document.getElementById('pkeep').addEventListener('click', function () { mk(); location.hash = H('carnet'); });
+    var mk = function () { return newRec(prep.theme, nv, P.map(function (p) { return { k: p.g.k }; }), false); };
+    document.getElementById('pgo').addEventListener('click', function () { location.hash = INT ? H('go/c/' + mk().id + '/0/0') : H('go/p/' + spec + '/0/0'); });
+    var pk = document.getElementById('pkeep'); if (pk) pk.addEventListener('click', function () { mk(); location.hash = H('carnet'); });
+    document.getElementById('psh').addEventListener('click', function () { copyText(location.origin + location.pathname + H('seance-p/' + spec), document.getElementById('pst'), L.fshared); });
+  }
+
+  /* ---------- « Ma fiche de préparation » : la séance en une page, à imprimer ou à copier. Rien n'est enregistré. ---------- */
+  function specList(kind, id) {             /* une séance en exemple (s) ou une séance décrite dans l'adresse (p) : thème~niveau~jeu.jeu.jeu */
+    if (kind === 's') { var s = M.seances[+id]; if (!s) return null; var on = sel(+id); return { theme: s.theme, niv: '', title: M.thn[s.theme], back: H('seance/' + id), list: s.jeux.filter(function (_, n) { return on[n]; }).map(function (j) { return { g: G[j.k], theme: s.theme, k: j.k, nom: j.nom, plus: j.plus }; }) }; }
+    var p = String(id || '').split('~'), th = p[0] && p[0] !== '-' && M.thn[p[0]] ? p[0] : '', ks = (p[2] || '').split('.').filter(function (k) { return G[k]; });
+    if (!ks.length) return null;
+    return { theme: th, niv: p[1] === 'gs' || p[1] === 'cp' ? p[1] : '', title: th ? M.thn[th] : L.f0, back: H('preparer'), list: ks.map(function (k) { return { g: G[k], theme: th || G[k].theme, k: k }; }) };
+  }
+  function plain(h) { var d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function fiche(kind, id) {
+    var sp = specList(kind, id); if (!sp || !sp.list.length) return seances();
+    document.documentElement.style.setProperty('--a', '#c2410c');
+    var ks = sp.list.map(function (e) { return e.k; }), sub = nGames(ks.length) + ' · ' + range(ks) + (sp.niv ? ' · ' + sp.niv.toUpperCase() : ''), txt = [L.fh + ' · ' + sp.title, sub, ''];
+    var say = function (x) { return x.en + (x.fr ? ' (' + x.fr + ')' : ''); };
+    var body = sp.list.map(function (en, n) {
+      var g = themed(en.g, en.theme).g, it = g.items.map(function (c) { return c + (M.items[c] ? ' ' + M.items[c].cp : ''); }), nom = en.nom || g.titre;
+      var alt = en.plus ? (en.g.autres || []).filter(function (a) { return fold(a[0]) === fold(en.plus); })[0] : null, inthis = en.plus ? L.inthis + ' : ' + cap(en.plus) + (alt ? '. ' + plain(alt[1]) : '') : '';
+      txt.push((n + 1) + '. ' + nom + ' · ' + L.mom[g.m] + ' · ' + g.duree, L.but + ' : ' + g.but, L.disp + ' : ' + g.dispositif, L.ens + ' : ' + g.adulte.map(say).join(' · '));
+      if (g.eleve.length) txt.push(L.el + ' : ' + g.eleve.map(say).join(' · '));
+      if (inthis) txt.push(inthis);
+      g.mener.forEach(function (m) { txt.push(plain(m.t) + ' : ' + plain(m.h)); });
+      txt.push(L.fobs + ' : ' + plain(g.observe), L.fprog + ' : ' + g.al.join(', ') + ' · ' + it.join(' ; '), '');
+      return '<div class="card fz"><h2>' + (n + 1) + ' · ' + esc(nom) + '</h2><p class="small">' + L.mom[g.m] + ' · ' + esc(g.duree) + '</p>' + (inthis ? '<p><b>' + L.inthis + '</b> ' + esc(cap(en.plus)) + (alt ? '. ' + alt[1] : '') + '</p>' : '') +
+        '<p><b>' + L.but + '</b> ' + esc(g.but) + '</p><p><b>' + L.disp + '</b> ' + esc(g.dispositif) + '</p>' +
+        '<p><b>' + L.ens + '</b> ' + g.adulte.map(sayInline).join(' · ') + '</p>' + (g.eleve.length ? '<p><b>' + L.el + '</b> ' + g.eleve.map(sayInline).join(' · ') + '</p>' : '') +
+        g.mener.map(function (m) { return '<p><b>' + m.t + '</b> ' + m.h + '</p>'; }).join('') +
+        '<p><b>' + L.fobs + '</b> ' + g.observe + '</p><p class="small"><b>' + L.fprog + '</b> ' + esc(g.al.join(', ')) + ' · ' + g.items.map(function (c) { return '<span class="pill">' + c + '</span>' + esc(M.items[c] ? M.items[c].cp : ''); }).join(' ') + '</p></div>';
+    }).join('');
+    app.innerHTML = top(L.fh, sp.title, [sp.back, L.fback]) + '<p class="small">' + esc(sub) + '</p><div class="btns two"><button class="btn pri" id="fpr">' + L.fprint + '</button><button class="btn" id="fcp">' + L.fcopy + '</button></div><p class="status" id="fst"></p>' + body + '<p class="small">' + L.fnote + '</p>';
+    document.getElementById('fpr').addEventListener('click', function () { window.print(); });
+    document.getElementById('fcp').addEventListener('click', function () { copyText(txt.join('\n'), document.getElementById('fst'), L.fcopied); });
+  }
+  function seanceP(id) {                    /* une séance reçue par un lien : la liste des jeux, puis lancer ou imprimer */
+    var sp = specList('p', id); if (!sp) return seances();
+    document.documentElement.style.setProperty('--a', '#c2410c');
+    var ks = sp.list.map(function (e) { return e.k; });
+    app.innerHTML = top(L.kshared, sp.title, [H('seances'), L.backse]) + '<p class="small">' + nGames(ks.length) + ' · ' + range(ks) + (sp.niv ? ' · ' + sp.niv.toUpperCase() : '') + '</p><ul class="list">' +
+      sp.list.map(function (e) { return row(e.g, H('jeu/' + e.k + (e.g.themes.some(function (t) { return t.id === e.theme; }) ? '/' + e.theme : '')), L.mom[e.g.m] + ' · ' + e.g.duree); }).join('') + '</ul>' +
+      '<div class="btns"><a class="btn acc" href="' + H('go/p/' + id + '/0/0') + '">' + L.launch + '</a><a class="btn" href="' + H('fiche/p/' + id) + '">' + L.fbtn + '</a></div><p class="small">' + L.spk + '</p>';
   }
 
   /* ---------- C · carnet ---------- */
@@ -353,6 +417,7 @@
     var list, pos, step, base, quit, theme, niv = '', r = null, multi = true;
     if (p[1] === 's') { var i = +p[2], s = M.seances[i]; if (!s) return seances(); var on = sel(i); theme = s.theme; list = s.jeux.filter(function (_, n) { return on[n]; }).map(function (j) { return { g: G[j.k], theme: theme, plus: j.plus, k: j.k }; }); base = 'go/s/' + i + '/'; quit = H('seance/' + i); }
     else if (p[1] === 'c') { r = rec(p[2]); if (!r) return carnet(); theme = r.theme; niv = r.niv; list = r.jeux.map(function (j) { return { g: G[j.k], theme: theme, plus: j.plus, k: j.k }; }); base = 'go/c/' + r.id + '/'; quit = H((r.fait ? 'note/' : 'plan/') + r.id); }
+    else if (p[1] === 'p') { var sp = specList('p', p[2]); if (!sp) return seances(); theme = sp.theme; niv = sp.niv; list = sp.list; base = 'go/p/' + p[2] + '/'; quit = H('seance-p/' + p[2]); }
     else { var kk = (p[2] || '').split('~'); if (!G[kk[0]]) return home(); theme = kk[1] || G[kk[0]].theme; list = [{ g: G[kk[0]], theme: theme, k: kk[0] }]; base = 'go/j/' + p[2] + '/'; quit = H('jeu/' + kk[0] + (kk[1] ? '/' + kk[1] : '')); multi = false; }
     pos = multi ? (p[3] === 'fin' ? 'fin' : +p[3]) : (p[3] === 'fin' ? 'fin' : 0); step = multi ? (+p[4] || 0) : (+p[3] || 0);
     document.body.classList.add('play'); wake();
@@ -360,8 +425,8 @@
     var url = function (ps, stp) { return H(base + (multi ? ps + '/' + stp : stp)); };
     if (pos === 'fin' || !list[pos]) {
       var t = T0[key], nid = '';
-      if (t) { if (r) { r.fait = true; r.d = today(); save(); nid = r.id; } else nid = newRec(theme, niv, list, true).id; t.rec = nid; }
-      app.innerHTML = '<div class="pend"><span class="pk">' + (multi ? L.done : L.done1) + '</span><h1>' + esc(multi ? M.thn[theme] : shortT(list[0].g)) + '</h1><p class="pstep">' + nGames(list.length) + (t ? ' · ' + mmss(Date.now() - t.start) : '') + '</p><div class="pnav2">' +
+      if (t && INT) { if (r) { r.fait = true; r.d = today(); save(); nid = r.id; } else nid = newRec(theme, niv, list, true).id; t.rec = nid; }
+      app.innerHTML = '<div class="pend"><span class="pk">' + (multi ? L.done : L.done1) + '</span><h1>' + esc(multi ? (M.thn[theme] || L.f0) : shortT(list[0].g)) + '</h1><p class="pstep">' + nGames(list.length) + (t ? ' · ' + mmss(Date.now() - t.start) : '') + '</p><div class="pnav2">' +
         (nid ? '<a class="hi" href="' + H('note/' + nid) + '">' + L.noteit + '</a><a href="' + H('releve/' + nid) + '">' + L.relsess + '</a>' : '') + '<a href="' + quit + '">' + L.backto + '</a>' + (multi ? '<a href="' + H('seances') + '">' + L.other2 + '</a>' : '') + '</div></div>';
       delete T0[key]; return;
     }
@@ -473,12 +538,79 @@
   };
   Object.keys(TX).forEach(function (l) { Object.keys(TX[l]).forEach(function (k) { T[l][k] = TX[l][k]; }); });
 
+  /* ---------- textes du 26/11/2026 (après-midi) : Voice check par le service de langomove.fr, mode interne, fiche de préparation, première séance ---------- */
+  var TX2 = {
+    fr: {
+      tool1: "Un outil pour l'enseignant", rit: 'Rituels de 5 min', vtag: "S'entraîner à dire les phrases : Voice check dit si vous seriez compris, et ce qui vous rapprocherait de l'accent choisi.",
+      f0: 'Ma première séance', f1: 'Deux jeux que vous connaissez déjà en français, quatre phrases à dire. Entraînez-vous une fois, puis lancez.', f2: "M'entraîner sur les quatre phrases",
+      a2: "Pour ouvrir le manuel comme une application : dans le menu du navigateur, « Ajouter à l'écran d'accueil ».", a2x: 'Compris',
+      pse: "Trois formats. Le format de base : 30 minutes, trois jeux, six mots, en GS comme en CP ; c'est le créneau d'activité physique quotidienne. Le format long, en CP : 45 minutes, quatre jeux. Le format court : un jeu-rituel de cinq à dix minutes, en classe. L'ordre suit une courbe calme, intense, calme.",
+      keep: 'Cinq jeux, dans l\'ordre. Gardez-en trois pour 30 minutes, quatre pour le format long du CP, toujours le premier et le dernier.',
+      q2: '2 · Quel format ?', gs: 'GS · 3 jeux · 30 min', cp: 'CP · 3 jeux · 30 min', cpl: 'CP, format long · 4 jeux · 45 min', hprep2: 'Deux questions, une séance',
+      fbtn: 'Ma fiche de préparation', fh: 'Fiche de préparation', fback: '‹ Retour', fprint: 'Imprimer', fcopy: 'Copier le texte', fcopied: 'Texte copié.', fobs: "Ce que j'observe", fprog: 'Programme et grille',
+      fnote: "Cette fiche n'est pas enregistrée : imprimez-la, ou copiez-la dans votre cahier journal.", fshare: 'Copier le lien de cette séance', fshared: "Lien copié. Il contient la liste des jeux, rien d'autre.", kshared: 'Séance partagée',
+      spk: "Dans une grande salle, le haut-parleur d'un téléphone ne porte pas : branchez une petite enceinte, ou écoutez avant la séance et dites les phrases vous-même.",
+      vintro: "Écoutez le modèle, puis dites la phrase. Voice check vous dit si elle serait comprise et, quand c'est le cas, ce qui vous rapprocherait de l'accent choisi. Le but est d'être compris, pas d'avoir un accent parfait.",
+      vs1: "Pour être analysée, votre voix est envoyée au service Voice check de langomove.fr, le site de l'association Planet Citizens. L'enregistrement est analysé puis supprimé immédiatement : aucun son n'est conservé, et rien n'est relié à votre nom.",
+      vsy: "D'accord, analyser ma voix", vana: 'Analyse en cours…', vretry: 'Réessayer', vvok: 'Tout bon !', vvso: 'Moyen : essayez encore !', vvko: 'Quoi ? Redites-le !', vperf: 'Parfait !',
+      vbon: 'Compris ! Pour un accent {} parfait, essayez :', vbl: "Écouter l'accent {}", adj: { gb: 'britannique', us: 'californien', 'in': 'indien' },
+      vlh1: 'Entendu', vlh: 'Entendu (en lettres françaises)', vlr: 'Référence {} (en lettres françaises)', vlhi: 'Entendu (en alphabet phonétique)', vlri: 'Référence {} (en alphabet phonétique)', vsame: '✓ comme la référence',
+      vunw: "L'écriture française ne montre pas la différence : voir « Détails ».", vpriv: "L'enregistrement est analysé puis supprimé immédiatement.",
+      vaudt: 'Je vous entends mal.', vauda: 'Parlez à voix normale, rapprochez le téléphone (10 à 20 cm), ou éloignez-vous du bruit.',
+      vaud: { quiet: 'Votre voix est trop faible.', noisy: 'Il y a trop de bruit autour de vous.', whisper: 'On dirait un chuchotement : utilisez votre voix normale.', cut_start: 'Le début a été coupé : attendez le signal avant de parler.', unclear: "Je n'ai pas pu distinguer les sons." },
+      vmic: { insecure: 'Le micro ne fonctionne que sur une page sécurisée (https).', nodevice: "Aucun micro n'a été trouvé.", busy: 'Le micro est déjà utilisé par une autre application.', denied: 'Le micro est refusé. Autorisez-le dans les réglages du navigateur, puis réessayez.', api: "Ce navigateur ne donne pas accès au micro." },
+      vsil: "Le micro n'a rien capté. Vérifiez qu'il n'est pas coupé, ou choisissez un autre micro dans les réglages.", v429: "Trop d'essais en une minute : attendez un instant, puis réessayez.", vlong: "L'enregistrement est trop long pour être analysé : dites seulement la phrase.",
+      vsrvx: "Le service n'a pas pu analyser cet enregistrement.", vnov: "Le service n'a pas pu juger les sons de cet essai.",
+      vdown: 'Le service Voice check de langomove.fr ne répond pas depuis cette page.', vdown2: "En attendant, la reconnaissance vocale du navigateur dit seulement quels mots ont été reconnus ; « Je m'écoute » n'envoie rien.", vusebr: 'Reconnaissance du navigateur',
+      vdleg: 'Vert : juste. Orange : presque. Rouge : à travailler.', vdacc: 'Accent choisi : {} · accent le plus proche : {}', vdasr: 'Reconnu par la machine : ',
+      veng0: 'Analyse : service Voice check de langomove.fr.', veng1: 'Analyse : service Voice check de langomove.fr.', veng2: "Analyse simplifiée par le navigateur : le service de langomove.fr ne répond pas depuis cette page.", veng3: "Sans analyse sur ce navigateur : « Je m'écoute ».",
+      vnote: "Le jugement vient du service Voice check de langomove.fr, mis au point avec les volontaires en novembre 2026 : il compare vos sons à ceux de l'accent choisi. Les modèles à écouter sont des voix de synthèse.",
+      vprn: "La prononciation écrite sous la phrase est celle du manuel ; les lettres de la réponse sont celles du Voice check, pour l'accent choisi.",
+      d1: "Ce manuel n'a ni compte, ni publicité, ni mesure d'audience. Il ne reçoit aucune donnée, à une exception près : l'enregistrement de votre voix quand vous utilisez Voice check.",
+      dno: "Il n'enregistre rien sur la classe ni sur les élèves : les relevés se tiennent sur le papier, avec la grille de classe et le passeport de l'élève du manuel.",
+      dvoice2: "Voice check envoie l'enregistrement de votre voix au service de langomove.fr (association Planet Citizens), qui l'analyse puis le supprime immédiatement : aucun son n'est conservé. Quand vous ouvrez Voice check, le manuel vérifie d'abord que ce service répond, sans rien lui envoyer ; aucun son ne part avant votre accord. Si ce service ne répond pas, le manuel propose la reconnaissance vocale du navigateur, qui peut envoyer votre voix à son éditeur (Google, Apple) : il vous le dit aussi. « Je m'écoute » n'envoie rien. Voice check n'est pas fait pour les élèves.",
+      derasep: 'Confirmer : effacer le Voice check et les sons gardés', ml: 'Mentions légales', mlinc: "Page à compléter : il manque l'adresse du siège, le numéro RNA, le nom du directeur de la publication, et l'adresse postale et le téléphone de l'hébergeur du manuel."
+    },
+    en: {
+      tool1: 'A tool for the teacher', rit: '5-minute rituals', vtag: 'Practise saying the phrases: Voice check tells you whether you would be understood, and what would bring you closer to the accent you chose.',
+      f0: 'My first session', f1: 'Two games you already know in French, four phrases to say. Practise once, then start.', f2: 'Practise the four phrases',
+      a2: 'To open the handbook like an app: in the browser menu, “Add to Home screen”.', a2x: 'Got it',
+      pse: 'Three formats. The basic format: 30 minutes, three games, six words, for ages 5 to 7; it is the daily physical activity slot. The long format, in CP: 45 minutes, four games. The short format: one ritual game of five to ten minutes, in the classroom. The order follows a calm, intense, calm curve.',
+      keep: 'Five games, in order. Keep three for 30 minutes, four for the long CP format, always the first and the last.',
+      q2: '2 · Which format?', gs: 'GS · 3 games · 30 min', cp: 'CP · 3 games · 30 min', cpl: 'CP, long format · 4 games · 45 min', hprep2: 'Two questions, one session',
+      fbtn: 'My lesson plan', fh: 'Lesson plan', fback: '‹ Back', fprint: 'Print', fcopy: 'Copy the text', fcopied: 'Text copied.', fobs: 'What I watch for', fprog: 'Curriculum and grid',
+      fnote: 'This plan is not saved: print it, or copy it into your planning book.', fshare: 'Copy the link to this session', fshared: 'Link copied. It holds the list of games, nothing else.', kshared: 'Shared session',
+      spk: 'In a big hall a phone speaker does not carry: plug in a small speaker, or listen before the session and say the phrases yourself.',
+      vintro: 'Listen to the model, then say the phrase. Voice check tells you whether it would be understood and, when it is, what would bring you closer to the accent you chose. The aim is to be understood, not to have a perfect accent.',
+      vs1: 'To be analysed, your voice is sent to the Voice check service of langomove.fr, the site of the Planet Citizens association. The recording is analysed and deleted immediately: no sound is kept, and nothing is linked to your name.',
+      vsy: 'All right, analyse my voice', vana: 'Analysing…', vretry: 'Try again', vvok: 'All good!', vvso: 'So-so: try once more!', vvko: 'What? Say it again!', vperf: 'Perfect!',
+      vbon: 'Understood! For a perfect {} accent, try:', vbl: 'Listen to the {} accent', adj: { gb: 'British', us: 'Californian', 'in': 'Indian' },
+      vlh1: 'Heard', vlh: 'Heard (in French letters)', vlr: 'Reference {} (in French letters)', vlhi: 'Heard (in IPA)', vlri: 'Reference {} (in IPA)', vsame: '✓ same as the reference',
+      vunw: 'The letters cannot show the difference: see “Details”.', vpriv: 'The recording is analysed and deleted immediately.',
+      vaudt: 'I can’t hear you well.', vauda: 'Speak at a normal volume, hold the phone 10 to 20 cm from your mouth, or move away from the noise.',
+      vaud: { quiet: 'Your voice is too faint.', noisy: 'There is too much noise around you.', whisper: 'It sounds like a whisper: use your normal voice.', cut_start: 'The beginning was cut off: wait for the signal before you speak.', unclear: 'I could not make out the sounds.' },
+      vmic: { insecure: 'The microphone only works on a secure page (https).', nodevice: 'No microphone was found.', busy: 'The microphone is already in use by another app.', denied: 'The microphone is blocked. Allow it in the browser settings, then try again.', api: 'This browser gives no access to the microphone.' },
+      vsil: 'The microphone picked up nothing. Check that it is not muted, or choose another microphone in the settings.', v429: 'Too many tries in one minute: wait a moment, then try again.', vlong: 'The recording is too long to be analysed: say only the phrase.',
+      vsrvx: 'The service could not analyse this recording.', vnov: 'The service could not judge the sounds of this try.',
+      vdown: 'The Voice check service of langomove.fr does not answer from this page.', vdown2: 'Meanwhile, the browser’s speech recognition only says which words were recognised; “I listen to myself” sends nothing.', vusebr: 'Browser recognition',
+      vdleg: 'Green: right. Orange: close. Red: to work on.', vdacc: 'Accent chosen: {} · closest accent: {}', vdasr: 'Recognised by the machine: ',
+      veng0: 'Analysis: the Voice check service of langomove.fr.', veng1: 'Analysis: the Voice check service of langomove.fr.', veng2: 'Simplified analysis by the browser: the langomove.fr service does not answer from this page.', veng3: 'No analysis in this browser: “I listen to myself”.',
+      vnote: 'The verdict comes from the Voice check service of langomove.fr, tuned with the volunteers in November 2026: it compares your sounds with those of the accent you chose. The models you listen to are synthetic voices.',
+      vprn: '',
+      d1: 'This handbook has no account, no advertising and no audience measurement. It receives no data, with one exception: the recording of your voice when you use Voice check.',
+      dno: 'It records nothing about the class or the pupils: progress is kept on paper, with the class grid and the pupil passport of the handbook.',
+      dvoice2: 'Voice check sends the recording of your voice to the langomove.fr service (Planet Citizens association), which analyses it and deletes it immediately: no sound is kept. When you open Voice check, the handbook first checks that this service answers, without sending it anything; no sound leaves before you agree. If that service does not answer, the handbook offers the browser’s speech recognition, which may send your voice to its maker (Google, Apple): it tells you that too. “I listen to myself” sends nothing. Voice check is not meant for pupils.',
+      derasep: 'Confirm: erase Voice check and the saved sounds', ml: 'Legal notice', mlinc: 'Page to be completed: the registered address, the RNA number, the name of the publication director, and the postal address and phone number of the handbook’s host are missing.'
+    }
+  };
+  Object.keys(TX2).forEach(function (l) { Object.keys(TX2[l]).forEach(function (k) { T[l][k] = TX2[l][k]; }); });
+
   function foot() { return '<p class="foot small"><a href="' + H('donnees') + '">' + L.data + '</a> · ' + L.synth + ' ' + L.ver + esc(M.version) + '.</p>'; }
   function download(text, name, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
   function twoStep(b, label, fn) { if (b) b.addEventListener('click', function () { if (b.getAttribute('data-sure')) fn(); else { b.setAttribute('data-sure', '1'); b.textContent = label; } }); }
 
   /* ---------- Voice check : pour l'enseignant seulement. Reconnaissance vocale du navigateur, ou « Je m'écoute » sans analyse. ---------- */
-  var VKEY = 'aem-voix-v1', VX = { ok: null, acc: 'gb', det: false, done: {} };
+  var VKEY = 'aem-voix-v1', VX = { ok: null, oks: null, acc: 'gb', det: false, done: {} };
   try { var vraw = JSON.parse(localStorage.getItem(VKEY) || 'null'); if (vraw && vraw.done) VX = vraw; } catch (e) {}
   function vsave() { try { localStorage.setItem(VKEY, JSON.stringify(VX)); } catch (e) {} }
   var ACCS = { gb: 'en-GB', us: 'en-US', 'in': 'en-IN' }, SRC = window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -491,6 +623,7 @@
     player.src = a; player.play().catch(function () {});
   }
   function vstopAll() {
+    if (window.VCS) { try { VCS.abort(); } catch (e) {} }
     if (vrec) { try { vrec.onresult = vrec.onerror = vrec.onend = null; vrec.abort(); } catch (e) {} vrec = null; }
     if (vmr) { try { vmr.onstop = null; if (vmr.state !== 'inactive') vmr.stop(); if (vmr.stream) vmr.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} vmr = null; }
   }
@@ -527,6 +660,7 @@
   function uniq(list) { var seen = {}, out = []; list.forEach(function (s) { if (s && s.en && s.a && !seen[s.en]) { seen[s.en] = 1; out.push(s); } }); return out; }
   function gphr(g0, tid) { var tv = themed(g0, tid); return (tv.v && !tv.ch.adulte ? tv.v.ph : []).concat(tv.g.adulte, tv.g.eleve); }
   function vset(kind, id) {
+    if (kind === 'ps' && M.premiere) return { t: L.f0, items: uniq(M.premiere.phrases), back: H(), bl: L.back24 };
     if (kind === 'sig') return { t: L.vsig, items: uniq(M.signaux), back: H('voix'), bl: L.vback };
     if (kind === 'cl') return { t: L.vcl, items: uniq([].concat.apply([], M.classe.map(function (c) { return c.rows; }))), back: H('voix'), bl: L.vback };
     if (kind === 'th' && TH[id] && TH[id].six.length) return { t: TH[id].nom, items: uniq(TH[id].six.concat(TH[id].res)), back: H('voix'), bl: L.vback };
@@ -546,10 +680,11 @@
   function vbind() {
     app.querySelectorAll('[data-vacc]').forEach(function (b) { b.addEventListener('click', function () { VX.acc = b.getAttribute('data-vacc'); vloc = 'unknown'; vsave(); keepScroll = true; route(); }); });
     app.querySelectorAll('[data-vdet]').forEach(function (b) { b.addEventListener('click', function () { VX.det = b.getAttribute('data-vdet') === 'true'; vsave(); keepScroll = true; route(); }); });
-    var rs = document.getElementById('vreset'); if (rs) rs.addEventListener('click', function () { VX.done = {}; VX.ok = null; vsave(); keepScroll = true; route(); });
+    var rs = document.getElementById('vreset'); if (rs) rs.addEventListener('click', function () { VX.done = {}; VX.ok = null; VX.oks = null; vsave(); keepScroll = true; route(); });
   }
+  var VLOCAL = false;                       /* éteint le 26/11/2026 : dans le navigateur de test (Chromium 158 sans écran), l'appel à SpeechRecognition.available() fait planter la page. À rallumer seulement après un essai sur de vrais téléphones. */
   function vprobe(then) {                   /* le navigateur sait-il analyser sur l'appareil ? (API récente, absente de la plupart des navigateurs) */
-    if (!SRC || typeof SRC.available !== 'function' || vloc !== 'unknown') return;
+    if (!VLOCAL || !SRC || typeof SRC.available !== 'function' || vloc !== 'unknown') return;
     try { SRC.available({ langs: [ACCS[VX.acc]], processLocally: true }).then(function (v) { vloc = v || 'unknown'; if (then) then(); }, function () {}); } catch (e) {}
   }
   function voix() {
@@ -559,8 +694,8 @@
       '<h2>' + L.vsets + '</h2><ul class="list">' + S('sig', '-') + S('cl', '-') + '</ul>' +
       '<h2>' + L.vth + '</h2><ul class="list two">' + M.themes.map(function (t) { return S('th', t.id); }).join('') + '</ul>' +
       '<h2>' + L.vse + '</h2><ul class="list two">' + M.seances.map(function (s, i) { return S('se', i); }).join('') + '</ul>' +
-      '<p class="small" style="margin-top:12px">' + L.vgame + '</p>' + vfoot();
-    vbind();
+      '<p class="small" style="margin-top:12px">' + L.vgame + '</p><p class="small" id="veng"></p>' + vfoot();
+    vbind(); vcheck();
   }
   function vprac(kind, id, i) {
     var set = vset(kind, id); if (!set || !set.items.length) return voix();
@@ -570,11 +705,11 @@
     app.innerHTML = top('Voice check · ' + L.vof.replace('{}', i + 1).replace('{}', set.items.length), set.t, [set.back, set.bl]) +
       '<div class="vcard"><b lang="en">' + esc(s.en) + '</b>' + (s.pr ? '<i>[' + esc(s.pr) + ']</i>' : '') + (s.fr ? '<span>' + esc(s.fr) + '</span>' : '') + '</div>' +
       '<div class="vbtns"><button class="btn" id="vm">' + SPK + '<span>' + L.vmodel + ' · ' + L.acc[VX.acc] + '</span></button><button class="btn acc" id="vs"><span class="mic" aria-hidden="true"></span><span>' + L.vsay + '</span></button></div>' +
-      '<div id="vres" aria-live="polite"></div>' +
+      '<p class="small" id="veng"></p><div id="vres" aria-live="polite"></div>' +
       '<div class="pnav vnav"><a class="prev" href="' + H(base + Math.max(0, i - 1)) + '" aria-label="' + L.prev + '">‹</a>' + (i < set.items.length - 1 ? '<a class="next" href="' + H(base + (i + 1)) + '">' + L.vnext + '</a>' : '<a class="next" href="' + set.back + '">' + L.finish + '</a>') + '</div>' +
       '<div class="btns"><button class="btn" id="vself">' + L.vself + '</button></div>' + vsettings() +
       '<h2 id="vpg">' + esc(set.t) + ' · ' + vprog(set) + '</h2><ol class="vlist">' + set.items.map(function (x, n) { return '<li class="' + cls(x) + (n === i ? ' cur' : '') + '"><a href="' + H(base + n) + '"><b lang="en">' + esc(x.en) + '</b></a></li>'; }).join('') + '</ol>' + vfoot();
-    vbind(); vprobe();
+    vbind(); vprobe(); vcheck();
     var res = document.getElementById('vres'); vcur = { s: s, set: set };
     document.getElementById('vm').addEventListener('click', function () { vplay(s); });
     document.getElementById('vs').addEventListener('click', function () { vstart(s, res); });
@@ -589,7 +724,7 @@
     var draw = function () {
       var state = vloc === 'available' ? L.vcloc : vloc === 'downloadable' ? L.vcdl : vloc === 'downloading' ? L.vinsting : L.vcnet;
       res.innerHTML = '<div class="vmsg"><b>' + L.vch + '</b><p>' + L.vc1 + '</p><p>' + state + '</p><p>' + L.vkids + '</p><div class="btns">' + (vloc === 'downloadable' ? '<button class="btn" id="vin">' + L.vinst + '</button>' : '') + '<button class="btn pri" id="vy">' + L.vagree + '</button><button class="btn" id="vn">' + L.vrefuse + '</button></div></div>';
-      document.getElementById('vy').addEventListener('click', function () { VX.ok = true; vsave(); vstart(s, res); });
+      document.getElementById('vy').addEventListener('click', function () { VX.ok = true; vsave(); vbrowser(s, res); });
       document.getElementById('vn').addEventListener('click', function () { VX.ok = false; vsave(); vselfrec(s, res); });
       var bi = document.getElementById('vin'); if (bi) bi.addEventListener('click', function () {
         vloc = 'downloading'; draw();
@@ -598,7 +733,124 @@
     };
     draw(); vprobe(function () { if (VX.ok !== true && document.getElementById('vy')) draw(); });
   }
+  /* ---------- Voice check par le service de langomove.fr : le moteur mis au point avec les volontaires (phonèmes, accent choisi, lettres) ---------- */
+  var SACC = { gb: 'rp', us: 'general_american', 'in': 'indian' }, RACC = { rp: 'gb', general_american: 'us', indian: 'in' }, vsrv = 'unknown';     /* 'ok' ; 'down' : le service ne répond pas depuis cette page */
+  function vsrvOk() { return !!(window.VCS && VCS.supported()) && vsrv !== 'down'; }
+  function vlive(res) { return !!(res && document.body.contains(res)); }
+  function vengine() {                      /* la ligne qui dit, avant de parler, qui va écouter */
+    var el = document.getElementById('veng'); if (!el) return;
+    el.textContent = vsrvOk() ? (vsrv === 'ok' ? L.veng1 : L.veng0) : (SRC ? L.veng2 : L.veng3);
+  }
+  function vcheck() {                       /* une lecture, sans son : la page a-t-elle le droit d'appeler le service ? */
+    vengine();
+    if (!(window.VCS && VCS.supported()) || vsrv !== 'unknown' || vcheck.busy) return;
+    vcheck.busy = true;
+    VCS.probe().then(function (ok) { vcheck.busy = false; if (vsrv === 'unknown') vsrv = ok ? 'ok' : 'down'; vengine(); });
+  }
   function vstart(s, res) {
+    vstopAll(); player.pause();
+    if (vsrvOk()) return vsrvStart(s, res);
+    vbrowser(s, res);
+  }
+  function vsrvStart(s, res) {
+    if (VX.oks !== true) {
+      res.innerHTML = '<div class="vmsg"><b>' + L.vch + '</b><p>' + L.vs1 + '</p><p>' + L.vkids + '</p><div class="btns"><button class="btn pri" id="vy">' + L.vsy + '</button><button class="btn" id="vn">' + L.vrefuse + '</button></div></div>';
+      document.getElementById('vy').addEventListener('click', function () { VX.oks = true; vsave(); vsrvStart(s, res); });
+      document.getElementById('vn').addEventListener('click', function () { VX.oks = false; vsave(); vselfrec(s, res); });
+      return;
+    }
+    res.innerHTML = '<div class="vmsg live"><span class="pulse" aria-hidden="true"></span><span>' + L.vlisten + '</span><span class="vmeter" aria-hidden="true"><i id="vmt"></i></span><button class="lnk" id="vx">' + L.vstop + '</button></div><div class="vring" aria-hidden="true"><i id="vrg"></i></div>';
+    var mt = document.getElementById('vmt'), rg = document.getElementById('vrg');
+    document.getElementById('vx').addEventListener('click', function () { VCS.stop(); });
+    VCS.record(s.en, { onLevel: function (rms, prog) { if (mt) mt.style.width = Math.min(100, Math.round(rms * 700)) + '%'; if (rg) rg.style.width = Math.round(prog * 100) + '%'; } }).then(function (r) {
+      if (!vlive(res)) return null;
+      res.innerHTML = '<div class="vmsg live"><span class="pulse" aria-hidden="true"></span><span>' + L.vana + '</span></div>';
+      return VCS.score(r.blob, s.en, SACC[VX.acc] || 'rp', LANG).then(function (p) { vsrv = 'ok'; vengine(); if (vlive(res)) vsrvResult(s, p, res); });
+    }).catch(function (e) { if (vlive(res)) vsrvError(s, e || {}, res); });
+  }
+  function vsrvError(s, e, res) {
+    if (e.code === 'aborted') { res.innerHTML = ''; return; }
+    var again = '<button class="btn" id="vag">↻ ' + L.vretry + '</button>', msg;
+    if (e.code === 'network' || (e.code === 'http' && (e.status === 403 || e.status >= 500))) {
+      vsrv = 'down'; vengine();
+      res.innerHTML = '<div class="vmsg no"><b>' + L.vdown + '</b><p>' + L.vdown2 + '</p><div class="btns">' + again + (SRC ? '<button class="btn" id="vbr">' + L.vusebr + '</button>' : '') + '<button class="btn" id="vsf">' + L.vself + '</button></div></div>';
+      document.getElementById('vag').addEventListener('click', function () { vsrv = 'unknown'; vstart(s, res); });
+      var b = document.getElementById('vbr'); if (b) b.addEventListener('click', function () { vbrowser(s, res); });
+      document.getElementById('vsf').addEventListener('click', function () { vselfrec(s, res); });
+      return;
+    }
+    if (e.code === 'http') msg = e.status === 422 ? L.verr['no-speech'] : e.status === 429 ? L.v429 : /too long/i.test(e.message || '') ? L.vlong : L.vsrvx;
+    else if (e.code === 'silent' || e.code === 'noaudio') msg = L.vsil;
+    else msg = L.vmic[e.code] || L.vmic.denied;
+    res.innerHTML = '<div class="vmsg no"><b>' + msg + '</b><div class="btns">' + again + '</div></div>';
+    document.getElementById('vag').addEventListener('click', function () { vstart(s, res); });
+  }
+  function vsyl(text, diff, same, kind) {   /* une écriture en syllabes ; celles qui diffèrent de la référence sont marquées */
+    return String(text || '–').split('-').map(function (sy, i) {
+      var d = !same && diff && diff.length ? (i < diff.length ? diff[i] : true) : false;
+      return '<span class="sy' + (d ? ' sd sd' + (kind === 'wrong' ? 'w' : 'n') : '') + '">' + esc(sy) + '</span>';
+    }).join('-');
+  }
+  function vline(label, p, key, marks, tail) {
+    var ws = p.words || [];
+    return '<p class="vfr"><span class="lb">' + label + ' : </span>[' + ws.map(function (w, i) { return '<span' + (i === p.decisive_word && ws.length > 1 ? ' class="dec"' : '') + '>' + vsyl(w[key], marks ? w.letters_diff : null, w.letters_same, w.fr_kind) + '</span>'; }).join(' ') + ']' + (tail || '') + '</p>';
+  }
+  function vletters(p) {
+    var ws = p.words || [], fr = p.letters_lang === 'fr', acc = L.acc[RACC[p.accent] || VX.acc];
+    if (!ws.length || !ws.some(function (w) { return w.letters_reference; })) return p.transcript ? '<p class="small">' + L.vdasr + '« <span lang="en">' + esc(p.transcript) + '</span> »</p>' : '';
+    if (p.letters_same) return vline(L.vlh1, p, 'letters_heard', false, ' <span class="vsame">' + L.vsame + '</span>');
+    var h = vline(fr ? L.vlh : L.vlhi, p, 'letters_heard', true) + vline((fr ? L.vlr : L.vlri).replace('{}', acc), p, 'letters_reference', true);
+    if (ws.some(function (w) { return !w.letters_same && w.letters_heard && w.letters_heard === w.letters_reference; })) h += '<p class="small">' + L.vunw + '</p>';
+    return h;
+  }
+  function vbonus(p) {                      /* compris : ce qui rapprocherait de l'accent choisi */
+    var b = p.bonus; if (!b) return '';
+    if (b.kind === 'perfect') return '<p class="vperf">' + L.vperf + '</p>';
+    var h = '<div class="vbon">', ref = String(b.letters_reference || b.fr_reference || '');
+    if (b.kind !== 'r') h += '<p>' + L.vbon.replace('{}', L.adj[RACC[p.accent] || VX.acc] || '') + '</p>' + (ref ? '<p class="vfr">[' + ref.split('-').map(function (sy, i) { return '<span class="sy' + (i === b.syllable ? ' sd sd' + (b['class'] === 1 ? 'n' : 'g') : '') + '">' + esc(sy) + '</span>'; }).join('-') + ']</p>' : '');
+    if (b.tip_fr) h += '<p>' + esc(b.tip_fr) + '</p>';
+    if (b.audio_url) h += '<button class="lnk" id="vbl" data-u="' + esc(/^https?:/.test(b.audio_url) ? b.audio_url : 'https://langomove.fr' + b.audio_url) + '">▶ ' + L.vbl.replace('{}', L.acc[RACC[p.accent] || VX.acc]) + '</button>';
+    return h + '</div>';
+  }
+  function vdetails(p) {
+    var KM = { ok: '✓', near: '~', wrong: '✗', missing: '✗', extra: '✗' }, SM = { ok: '✓', 'so-so': '~', ko: '✗' }, ca = RACC[p.closest_accent];
+    var h = '<div class="vdet"><p class="small">' + L.vdleg + '</p>';
+    (p.words || []).forEach(function (w) {
+      h += '<div class="vw"><b lang="en">' + esc(w.word || '') + '</b> <span class="small">' + (SM[w.status] || '') + '</span><div class="vph">' + (w.phonemes || []).map(function (f) {
+        return '<span class="k-' + esc(f.kind || 'ok') + '"><b>' + esc(f.target || '–') + '</b><i>' + esc(f.heard || '–') + '</i><em>' + (KM[f.kind] || '') + '</em></span>';
+      }).join('') + '</div>';
+      (w.phonemes || []).filter(function (f) { return f.kind !== 'ok' && (f.geste || f.tip_fr); }).forEach(function (f) {
+        h += '<p class="small"><b>' + esc((f.target || '–') + ' → ' + (f.heard || '–')) + '</b> ' + esc([f.geste, f.tip_fr].filter(Boolean).join(' ')) + '</p>';
+      });
+      h += '</div>';
+    });
+    return h + '<p class="small">' + L.vdacc.replace('{}', L.acc[RACC[p.accent] || VX.acc]).replace('{}', ca ? L.acc[ca] : '–') + (p.transcript ? '<br>' + L.vdasr + '« <span lang="en">' + esc(p.transcript) + '</span> »' : '') + '<br>' + L.veng1 + '</p></div>';
+  }
+  function vsrvResult(s, p, res) {
+    var again = '<button class="btn" id="vag">↻ ' + L.vretry + '</button>', force = '<button class="lnk" id="vf">' + L.vforce + '</button>';
+    var bind = function () {
+      document.getElementById('vag').addEventListener('click', function () { vstart(s, res); });
+      var f = document.getElementById('vf'); if (f) f.addEventListener('click', function () { vmark(s, 2); f.textContent = L.vyes + ' ✓'; f.disabled = true; });
+      var bl = document.getElementById('vbl'); if (bl) bl.addEventListener('click', function () { try { player.onerror = null; player.src = bl.getAttribute('data-u'); player.play().catch(function () {}); } catch (e) {} });
+    };
+    if (p.verdict === 'audio') {            /* l'enregistrement ne peut pas être jugé : pas de verdict, une raison et un conseil */
+      var q = p.audio_quality || {};
+      res.innerHTML = '<div class="vmsg mid"><b>🎤 ' + L.vaudt + '</b><p>' + (L.vaud[q.reason] || L.vaud.unclear) + (q.reason === 'cut_start' ? '' : ' ' + L.vauda) + '</p><div class="btns">' + again + '</div></div>';
+      bind(); return;
+    }
+    if (!p.verdict) {                       /* le service n'a pas pu juger les sons : ce que la machine a reconnu, sans verdict */
+      res.innerHTML = '<div class="vmsg"><b>' + L.vnov + '</b>' + (p.transcript ? '<p>' + L.vdasr + '« <span lang="en">' + esc(p.transcript) + '</span> »</p>' : '') + '<div class="btns">' + again + '</div>' + force + '</div>';
+      vmark(s, 1); bind(); return;
+    }
+    var V = p.verdict === 'ok' ? ['ok', '✓', L.vvok] : p.verdict === 'so-so' ? ['mid', '~', L.vvso] : ['no', '✗', L.vvko];
+    res.innerHTML = '<div class="vmsg ' + V[0] + '" data-verdict="' + esc(p.verdict) + '"><b>' + V[1] + ' ' + V[2] + (typeof p.score_100 === 'number' ? ' <span class="vsc">' + p.score_100 + '/100</span>' : '') + '</b>' +
+      (p.tip_fr ? '<p class="vtip">' + esc(p.tip_fr) + '</p>' : '') + vbonus(p) + vletters(p) + (VX.det ? vdetails(p) : '') +
+      '<div class="btns">' + again + '</div>' + (p.verdict !== 'ok' ? force : '') + '<p class="small">' + L.vpriv + '</p></div>';
+    vmark(s, p.verdict === 'ok' ? 2 : 1); bind();
+  }
+
+  /* ---------- repli : la reconnaissance vocale du navigateur (des mots, pas des sons) ---------- */
+  function vbrowser(s, res) {
     vstopAll(); player.pause();
     if (!SRC) { res.innerHTML = '<div class="vmsg"><p>' + L.vnosr + '</p></div>'; return; }
     if (VX.ok !== true) return vconsent(s, res);
@@ -753,15 +1005,31 @@
   /* ---------- confidentialité et données ---------- */
   function donnees() {
     var nd = 0; Object.keys(VX.done).forEach(function (k) { if (VX.done[k] === 2) nd++; });
+    if (!INT) {
+      app.innerHTML = top('', L.hdata, [H(), L.back24]) + '<p>' + L.d1 + '</p><p>' + L.dno + '</p><h2>' + L.dwhat + '</h2><ul class="plain"><li>' + L.dvx.replace('{}', nd) + '</li><li>' + L.dsnd + '</li></ul>' +
+        '<h2>' + L.dvoice + '</h2><p>' + L.dvoice2 + '</p><h2>' + L.dext + '</h2><p>' + L.dext2 + '</p><p class="small">' + L.dhost + '</p>' +
+        '<div class="btns"><button class="btn danger" id="dera">' + L.derase + '</button></div><p class="status" id="dst"></p><p class="small">' + (M.legal && M.legal.complet ? '<a href="' + H('mentions') + '">' + L.ml + '</a> · ' : '') + L.synth + ' ' + L.ver + esc(M.version) + '.</p>';
+      twoStep(document.getElementById('dera'), L.derasep, function () {
+        VX = { ok: null, oks: null, acc: 'gb', det: false, done: {} }; vsave(); try { localStorage.removeItem('aem-a2hs'); } catch (e) {}
+        try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('manuel-') === 0) caches.delete(k); }); }); } catch (e) {}
+        route(); var st3 = document.getElementById('dst'); if (st3) st3.textContent = L.derased;
+      });
+      return;
+    }
     app.innerHTML = top('', L.hdata, [H(), L.back24]) + '<p>' + L.d1 + '</p><h2>' + L.dwhat + '</h2><ul class="plain"><li>' + L.dcar.replace('{}', DB.seances.length) + '</li><li>' + L.dele.replace('{}', DB.eleves.length).replace('{}', DB.rel.length) + '</li><li>' + L.dvx.replace('{}', nd) + '</li><li>' + L.dsnd + '</li></ul>' +
       '<h2>' + L.dvoice + '</h2><p>' + L.dvoice2 + '</p><h2>' + L.dkids + '</h2><p>' + L.dkids2 + '</p><h2>' + L.dext + '</h2><p>' + L.dext2 + '</p><p class="small">' + L.dhost + '</p>' +
       '<div class="btns"><button class="btn" id="exp2">' + L.exp + '</button><button class="btn danger" id="dera">' + L.derase + '</button></div><p class="status" id="dst"></p><p class="small">' + L.synth + ' ' + L.ver + esc(M.version) + '.</p>';
     document.getElementById('exp2').addEventListener('click', function () { download(JSON.stringify(DB, null, 1), 'carnet-anglais-en-mouvement_' + today() + '.json', 'application/json'); });
     twoStep(document.getElementById('dera'), L.derase2, function () {
-      DB = { v: 1, classe: '', seances: [], eleves: [], rel: [], niv: '' }; save(); VX = { ok: null, acc: 'gb', det: false, done: {} }; vsave();
+      DB = { v: 1, classe: '', seances: [], eleves: [], rel: [], niv: '' }; save(); VX = { ok: null, oks: null, acc: 'gb', det: false, done: {} }; vsave();
       try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('manuel-') === 0) caches.delete(k); }); }); } catch (e) {}
       route(); var st2 = document.getElementById('dst'); if (st2) st2.textContent = L.derased;
     });
+  }
+
+  function mentions() {                     /* mentions légales : seulement ce qui est établi ; la page n'est reliée que lorsqu'elle est complète */
+    var m = M.legal || {};
+    app.innerHTML = top('', L.ml, [H('donnees'), '‹ ' + L.data]) + (m.rows || []).map(function (r) { return '<h2>' + esc(r[0]) + '</h2><p>' + esc(r[1]) + '</p>'; }).join('') + (m.complet ? '' : '<p class="small">' + L.mlinc + '</p>');
   }
 
   /* ---------- routeur ---------- */
@@ -770,6 +1038,11 @@
     FLAGS = {}; (hq[1] || '').split('&').forEach(function (f) { if (f) FLAGS[f.split('=')[0]] = 1; });      /* ?video : la fiche s'ouvre sur sa vidéo (QR code du cahier) */
     vstopAll();
     var l = p[0] === 'en' ? 'en' : 'fr'; if (l === 'en') p.shift();
+    if (p[0] === 'interne') {               /* #/interne : ouvre le carnet et les relevés sur cet appareil ; #/interne/off : les referme */
+      try { if (p[1] === 'off') localStorage.removeItem(IKEY); else localStorage.setItem(IKEY, '1'); } catch (e) {}
+      location.replace(location.pathname + location.search + '#/' + (l === 'en' ? 'en/' : '') + (p[1] === 'off' ? '' : 'carnet')); location.reload(); return;
+    }
+    if (!INT && ({ carnet: 1, plan: 1, note: 1, eleves: 1, releve: 1, livret: 1 }[p[0]] || (p[0] === 'go' && p[1] === 'c'))) p = [''];
     if (l !== LANG || !M) setLang(l);
     if (tick) { clearInterval(tick); tick = null; }
     if (p[0] !== 'go') { document.body.classList.remove('play'); unwake(); }
@@ -782,7 +1055,10 @@
     else if (p[0] === 'seances') { r = 3; seances(); }
     else if (p[0] === 'seance') { r = 3; seance(+p[1]); }
     else if (p[0] === 'go') { r = p[1] === 'c' ? 4 : 3; go(p); }
-    else if (p[0] === 'preparer') { r = 4; preparer(); }
+    else if (p[0] === 'preparer') { r = INT ? 4 : 3; preparer(); }
+    else if (p[0] === 'fiche') { r = 3; fiche(p[1], p[2]); }
+    else if (p[0] === 'seance-p') { r = 3; seanceP(p[1]); }
+    else if (p[0] === 'mentions') { r = -1; mentions(); }
     else if (p[0] === 'carnet') { r = 4; carnet(); }
     else if (p[0] === 'plan') { r = 4; plan(p[1]); }
     else if (p[0] === 'note') { r = 4; note(p[1]); }
@@ -792,7 +1068,8 @@
     else if (p[0] === 'livret') { r = 4; livret(); }
     else if (p[0] === 'donnees') { r = -1; donnees(); }
     else home();
-    var paths = ['', 'themes', 'classe', 'seances', 'carnet'];
+    var paths = INT ? ['', 'themes', 'classe', 'seances', 'carnet'] : ['', 'themes', 'classe', 'seances'];
+    nav.style.gridTemplateColumns = 'repeat(' + paths.length + ', minmax(0, 1fr))'; document.body.classList.toggle('int', INT);
     nav.innerHTML = paths.map(function (x, i) { return '<a href="' + H(x) + '"' + (i === r ? ' class="on" aria-current="page"' : '') + '>' + L.nav[i] + '</a>'; }).join('');
     if (!document.body.classList.contains('play')) {
       var rest = p.join('/'), a = document.createElement('a'); a.className = 'lang'; a.textContent = L.other; a.setAttribute('lang', LANG === 'fr' ? 'en' : 'fr');
