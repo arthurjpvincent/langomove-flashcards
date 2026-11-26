@@ -213,7 +213,7 @@
       '<h2>' + L.dire + tg('adulte', 'eleve') + '</h2><div class="who">' + L.ens + '</div>' + (v && !ch.adulte ? v.ph.map(function (s) { return ph(s); }).join('') : '') + g.adulte.map(function (s) { return ph(s); }).join('') +
       (g.eleve.length ? '<div class="who">' + L.el + '</div>' + g.eleve.map(function (s) { return ph(s); }).join('') : '') +
       '<div class="btns"><a class="btn" href="' + H('voix/j/' + k + (v ? '~' + cur : '') + '/0') + '">' + L.vbtn + '</a></div>' +
-      '<h2>' + L.disp + tg('dispositif') + '</h2><p class="' + cg('dispositif').trim() + '">' + esc(g.dispositif) + '</p>' +
+      '<h2>' + L.disp + tg('dispositif') + '</h2><p class="' + cg('dispositif').trim() + '">' + esc(g.dispositif) + '</p>' + (!v && g0.mat ? '<p class="small"><b>' + L.matl + '</b> ' + esc(g0.mat) + ' <b>' + L.lieul + '</b> ' + L.lieux[g0.lieu] + '.</p>' : '') +
       card('vig', L.vig, g.vig, ' vig') +
       '<h2>' + L.vocab + esc(M.thn[cur].toLowerCase()) + '</h2>' + vocab(cur) + det(L.objobs + tg('langue', 'observe'), obj) + det(L.vars + tg('simp', 'comp', 'intens'), vars) + g.extra.map(function (x) { return det(esc(x.t), x.h); }).join('') + more +
       '<p class="small" style="margin-top:14px">' + L.altname + alt + '</p><div class="btns stick"><a class="btn acc" href="' + H('go/j/' + g.k + (v ? '~' + cur : '') + '/0') + '">' + L.room + '</a></div>';
@@ -242,7 +242,7 @@
 
   /* ---------- B · séances ---------- */
   function seances() {
-    app.innerHTML = top(L.kse, L.hse) + '<p>' + L.pse + '</p><div class="btns"><a class="btn pri" href="' + H('preparer') + '">' + L.prepbtn + '</a></div><ul class="list two">' +
+    app.innerHTML = top(L.kse, L.hse) + '<p>' + L.pse + '</p><div class="btns"><a class="btn pri" href="' + H('preparer') + '">' + (INT ? L.prepbtn : L.prepbtn2) + '</a></div><ul class="list two">' +
       M.seances.map(function (s, i) { return '<li><a class="row" href="' + H('seance/' + i) + '"><span class="tx"><b>' + esc(M.thn[s.theme]) + '</b><span>' + esc(s.jeux.map(function (j) { return shortT(G[j.k]); }).join(' · ')) + '</span></span><span class="go" aria-hidden="true"></span></a></li>'; }).join('') + '</ul>';
   }
   function sel(i) { if (!SEL[i]) SEL[i] = [true, true, true, true, true]; return SEL[i]; }
@@ -541,7 +541,7 @@
   /* ---------- textes du 26/11/2026 (après-midi) : Voice check par le service de langomove.fr, mode interne, fiche de préparation, première séance ---------- */
   var TX2 = {
     fr: {
-      tool1: "Un outil pour l'enseignant", rit: 'Rituels de 5 min', vtag: "S'entraîner à dire les phrases : Voice check dit si vous seriez compris, et ce qui vous rapprocherait de l'accent choisi.",
+      tool1: "Un outil pour l'enseignant", matl: 'Matériel :', lieul: 'Lieu :', lieux: { salle: 'salle, gymnase ou cour', classe: 'salle, gymnase ou cour ; aussi en classe', sol: 'en salle seulement, sur un sol propre' }, prepbtn2: 'Préparer une séance en deux questions', rit: 'Rituels de 5 min', vtag: "S'entraîner à dire les phrases : Voice check dit si vous seriez compris, et ce qui vous rapprocherait de l'accent choisi.",
       f0: 'Ma première séance', f1: 'Deux jeux que vous connaissez déjà en français, quatre phrases à dire. Entraînez-vous une fois, puis lancez.', f2: "M'entraîner sur les quatre phrases",
       a2: "Pour ouvrir le manuel comme une application : dans le menu du navigateur, « Ajouter à l'écran d'accueil ».", a2x: 'Compris',
       pse: "Trois formats. Le format de base : 30 minutes, trois jeux, six mots, en GS comme en CP ; c'est le créneau d'activité physique quotidienne. Le format long, en CP : 45 minutes, quatre jeux. Le format court : un jeu-rituel de cinq à dix minutes, en classe. L'ordre suit une courbe calme, intense, calme.",
@@ -564,15 +564,15 @@
       vdown: 'Le service Voice check de langomove.fr ne répond pas depuis cette page.', vdown2: "En attendant, la reconnaissance vocale du navigateur dit seulement quels mots ont été reconnus ; « Je m'écoute » n'envoie rien.", vusebr: 'Reconnaissance du navigateur',
       vdleg: 'Vert : juste. Orange : presque. Rouge : à travailler.', vdacc: 'Accent choisi : {} · accent le plus proche : {}', vdasr: 'Reconnu par la machine : ',
       veng0: 'Analyse : service Voice check de langomove.fr.', veng1: 'Analyse : service Voice check de langomove.fr.', veng2: "Analyse simplifiée par le navigateur : le service de langomove.fr ne répond pas depuis cette page.", veng3: "Sans analyse sur ce navigateur : « Je m'écoute ».",
-      vnote: "Le jugement vient du service Voice check de langomove.fr, mis au point avec les volontaires en novembre 2026 : il compare vos sons à ceux de l'accent choisi. Les modèles à écouter sont des voix de synthèse.",
+      vnote: "Le jugement vient du service Voice check de langomove.fr, mis au point en novembre 2026 : il compare vos sons à ceux de l'accent choisi. Les modèles à écouter sont des voix de synthèse.",
       vprn: "La prononciation écrite sous la phrase est celle du manuel ; les lettres de la réponse sont celles du Voice check, pour l'accent choisi.",
       d1: "Ce manuel n'a ni compte, ni publicité, ni mesure d'audience. Il ne reçoit aucune donnée, à une exception près : l'enregistrement de votre voix quand vous utilisez Voice check.",
       dno: "Il n'enregistre rien sur la classe ni sur les élèves : les relevés se tiennent sur le papier, avec la grille de classe et le passeport de l'élève du manuel.",
-      dvoice2: "Voice check envoie l'enregistrement de votre voix au service de langomove.fr (association Planet Citizens), qui l'analyse puis le supprime immédiatement : aucun son n'est conservé. Quand vous ouvrez Voice check, le manuel vérifie d'abord que ce service répond, sans rien lui envoyer ; aucun son ne part avant votre accord. Si ce service ne répond pas, le manuel propose la reconnaissance vocale du navigateur, qui peut envoyer votre voix à son éditeur (Google, Apple) : il vous le dit aussi. « Je m'écoute » n'envoie rien. Voice check n'est pas fait pour les élèves.",
+      dvoice2: "Voice check envoie l'enregistrement de votre voix au service de langomove.fr (association Planet Citizens), qui l'analyse puis le supprime immédiatement : aucun son n'est conservé. Comme tout serveur web, celui de langomove.fr voit l'adresse IP de votre appareil ; il s'en sert pour limiter le nombre d'essais (trente par minute). Quand vous ouvrez Voice check, le manuel vérifie d'abord que ce service répond, sans rien lui envoyer ; aucun son ne part avant votre accord. Si ce service ne répond pas, le manuel propose la reconnaissance vocale du navigateur, qui peut envoyer votre voix à son éditeur (Google, Apple) : il vous le dit aussi. « Je m'écoute » n'envoie rien. Voice check n'est pas fait pour les élèves.",
       derasep: 'Confirmer : effacer le Voice check et les sons gardés', ml: 'Mentions légales', mlinc: "Page à compléter : il manque l'adresse du siège, le numéro RNA, le nom du directeur de la publication, et l'adresse postale et le téléphone de l'hébergeur du manuel."
     },
     en: {
-      tool1: 'A tool for the teacher', rit: '5-minute rituals', vtag: 'Practise saying the phrases: Voice check tells you whether you would be understood, and what would bring you closer to the accent you chose.',
+      tool1: 'A tool for the teacher', matl: 'Equipment:', lieul: 'Where:', lieux: { salle: 'hall, gym or playground', classe: 'hall, gym or playground; also in the classroom', sol: 'indoors only, on a clean floor' }, prepbtn2: 'Plan a session in two questions', rit: '5-minute rituals', vtag: 'Practise saying the phrases: Voice check tells you whether you would be understood, and what would bring you closer to the accent you chose.',
       f0: 'My first session', f1: 'Two games you already know in French, four phrases to say. Practise once, then start.', f2: 'Practise the four phrases',
       a2: 'To open the handbook like an app: in the browser menu, “Add to Home screen”.', a2x: 'Got it',
       pse: 'Three formats. The basic format: 30 minutes, three games, six words, for ages 5 to 7; it is the daily physical activity slot. The long format, in CP: 45 minutes, four games. The short format: one ritual game of five to ten minutes, in the classroom. The order follows a calm, intense, calm curve.',
@@ -595,11 +595,11 @@
       vdown: 'The Voice check service of langomove.fr does not answer from this page.', vdown2: 'Meanwhile, the browser’s speech recognition only says which words were recognised; “I listen to myself” sends nothing.', vusebr: 'Browser recognition',
       vdleg: 'Green: right. Orange: close. Red: to work on.', vdacc: 'Accent chosen: {} · closest accent: {}', vdasr: 'Recognised by the machine: ',
       veng0: 'Analysis: the Voice check service of langomove.fr.', veng1: 'Analysis: the Voice check service of langomove.fr.', veng2: 'Simplified analysis by the browser: the langomove.fr service does not answer from this page.', veng3: 'No analysis in this browser: “I listen to myself”.',
-      vnote: 'The verdict comes from the Voice check service of langomove.fr, tuned with the volunteers in November 2026: it compares your sounds with those of the accent you chose. The models you listen to are synthetic voices.',
+      vnote: 'The verdict comes from the Voice check service of langomove.fr, tuned in November 2026: it compares your sounds with those of the accent you chose. The models you listen to are synthetic voices.',
       vprn: '',
       d1: 'This handbook has no account, no advertising and no audience measurement. It receives no data, with one exception: the recording of your voice when you use Voice check.',
       dno: 'It records nothing about the class or the pupils: progress is kept on paper, with the class grid and the pupil passport of the handbook.',
-      dvoice2: 'Voice check sends the recording of your voice to the langomove.fr service (Planet Citizens association), which analyses it and deletes it immediately: no sound is kept. When you open Voice check, the handbook first checks that this service answers, without sending it anything; no sound leaves before you agree. If that service does not answer, the handbook offers the browser’s speech recognition, which may send your voice to its maker (Google, Apple): it tells you that too. “I listen to myself” sends nothing. Voice check is not meant for pupils.',
+      dvoice2: 'Voice check sends the recording of your voice to the langomove.fr service (Planet Citizens association), which analyses it and deletes it immediately: no sound is kept. Like any web server, langomove.fr sees your device’s IP address; it uses it to limit the number of tries (thirty a minute). When you open Voice check, the handbook first checks that this service answers, without sending it anything; no sound leaves before you agree. If that service does not answer, the handbook offers the browser’s speech recognition, which may send your voice to its maker (Google, Apple): it tells you that too. “I listen to myself” sends nothing. Voice check is not meant for pupils.',
       derasep: 'Confirm: erase Voice check and the saved sounds', ml: 'Legal notice', mlinc: 'Page to be completed: the registered address, the RNA number, the name of the publication director, and the postal address and phone number of the handbook’s host are missing.'
     }
   };
@@ -733,7 +733,7 @@
     };
     draw(); vprobe(function () { if (VX.ok !== true && document.getElementById('vy')) draw(); });
   }
-  /* ---------- Voice check par le service de langomove.fr : le moteur mis au point avec les volontaires (phonèmes, accent choisi, lettres) ---------- */
+  /* ---------- Voice check par le service de langomove.fr : le moteur mis au point en novembre 2026 (phonèmes, accent choisi, lettres) ---------- */
   var SACC = { gb: 'rp', us: 'general_american', 'in': 'indian' }, RACC = { rp: 'gb', general_american: 'us', indian: 'in' }, vsrv = 'unknown';     /* 'ok' ; 'down' : le service ne répond pas depuis cette page */
   function vsrvOk() { return !!(window.VCS && VCS.supported()) && vsrv !== 'down'; }
   function vlive(res) { return !!(res && document.body.contains(res)); }
