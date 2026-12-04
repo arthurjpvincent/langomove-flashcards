@@ -214,3 +214,4 @@ ul.plain { padding-left: 20px; margin: 0 0 8px; }
 .vph .k-near { background: #fef3c7; border-color: #b45309; } .vph .k-wrong, .vph .k-missing, .vph .k-extra { background: #fee2e2; border-color: #b91c1c; }
 .card.fz h2 { margin: 0 0 2px; font-size: 18px; } .card.fz p { margin: 5px 0; } .card.fz { break-inside: avoid; }
 @media print { .first, .a2hs, .status, .top a.small, #veng, .lang, .btns { display: none !important; } body { font-size: 10.5pt; } #app { max-width: none; padding: 0; min-height: 0; } h1 { font-size: 19pt; } .card.fz { border-color: #999; padding: 5px 9px; margin-bottom: 5px; } .card.fz h2 { font-size: 12pt; } .card.fz p { margin: 2.5px 0; } .card.fz .small, .small { font-size: 9pt; } .pill { font-size: 8.5pt; padding: 0 4px; } }
+h3.grp { margin: 18px 0 4px; font-size: 1.02rem; } h3.grp + p.small { margin: 0 0 6px; }

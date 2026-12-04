@@ -1,5 +1,5 @@
 /* Manuel numérique : la coquille en réseau d'abord (repli sur le cache), les sons et les images en cache d'abord. Les vidéos ne sont pas mises en cache. */
-var CACHE = 'manuel-v4';
+var CACHE = 'manuel-v6';
 var SHELL = ['./', 'index.html', 'app.css', 'app.js', 'recording_policy.js', 'vc.js', 'data.js', 'data-en.js', 'manifest.webmanifest', 'icon-192.png', 'fonts/fira-sans-latin-400-normal.woff2', 'fonts/fira-sans-latin-500-normal.woff2', 'fonts/fira-sans-latin-600-normal.woff2', 'fonts/fira-sans-latin-700-normal.woff2'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) {

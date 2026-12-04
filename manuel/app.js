@@ -15,9 +15,9 @@
   /* ---------- textes de l'interface ---------- */
   var T = {
     fr: {
-      nav: ['Jeux', 'Thèmes', 'Phrases', 'Séances', 'Carnet'], other: 'English', kick: "L'anglais en mouvement · GS et CP", h24: '24 jeux', search: 'Chercher un jeu ou un mot', sph: 'béret, colours, cerceaux…',
+      nav: ['Jeux', 'Thèmes', 'Phrases', 'Séances', 'Carnet'], other: 'English', kick: "L'anglais en mouvement · GS et CP", h24: '25 jeux, 2 rituels de fin', st1: 'Démarrer : cinq jeux que vos élèves connaissent déjà', st1s: 'Jacadi, 1, 2, 3, soleil, le béret, le jeu du chat, les chaises musicales : les règles ne changent pas, seuls les mots changent.', st2: 'Les vingt autres jeux', search: 'Chercher un jeu ou un mot', sph: 'béret, colours, cerceaux…',
       all: 'Tous', mom: { 'é': 'Échauffement', 'j': 'Jeu principal', 'r': 'Retour au calme' }, theme: 'Thème', allth: 'Tous les thèmes', none: 'Aucun jeu ne correspond. Effacer la recherche ou choisir « Tous ».',
-      back24: '‹ Les 24 jeux', inten: 'intensité', de: 'de {} à {}', but: "But pour l'élève", vid: 'Voir le jeu en 30 secondes', film: 'Le film du jeu', which: 'Avec quel thème ?', base: 'base', change: 'Ce qui change',
+      back24: '‹ Les jeux', inten: 'intensité', de: 'de {} à {}', but: "But pour l'élève", vid: 'Voir le jeu en 30 secondes', film: 'Le film du jeu', which: 'Avec quel thème ?', base: 'base', change: 'Ce qui change',
       dire: "Ce que l'on dit", ens: "L'enseignant dit", el: "L'élève dit", disp: 'Dispositif et matériel', mener: 'Mener le jeu', regle: 'Règle à connaître', vig: 'Point de vigilance', room: 'Mener ce jeu dans la salle',
       vocab: 'Le vocabulaire : ', reserve: 'En réserve', fc: 'Flashcards à imprimer et sons', objobs: 'Objectifs et observation', langue: 'Objectif de langue', al: 'Activité langagière', corps: 'Objectif pour le corps',
       obs: "Ce que l'enseignant observe", vars: 'Les variables', simp: 'Pour simplifier', comp: 'Pour complexifier', intens: "Pour monter ou baisser l'intensité", altname: 'Nom du jeu chez les volontaires : ', adapted: 'Toute la fiche est écrite pour ce thème.', basethm: 'Thème de base du jeu. Choisir un autre thème réécrit toute la fiche.', also: 'Avec ce thème', vidbase: 'tournée avec le thème ', basemore: 'Les autres versions du jeu et ses compléments sont décrits avec le thème de base : ', listen: 'Écouter : ',
@@ -36,9 +36,9 @@
       knote: 'Noter la séance', next: 'Pour la prochaine fois', seen: "Ce que j'ai observé", free: 'Notes', freeph: 'Ce qui a marché, ce qui est à changer…', finish: 'Terminé', del: 'Supprimer cette séance', del2: 'Confirmer la suppression', backcar: '‹ Le carnet', start: 'Lancer', gsl: 'GS : ', min: 'min', to: 'à'
     },
     en: {
-      nav: ['Games', 'Themes', 'Phrases', 'Sessions', 'Logbook'], other: 'Français', kick: 'English on the move · ages 5 to 7', h24: '24 games', search: 'Search for a game or a word', sph: 'flag, colours, hoops…',
+      nav: ['Games', 'Themes', 'Phrases', 'Sessions', 'Logbook'], other: 'Français', kick: 'English on the move · ages 5 to 7', h24: '25 games, 2 closing rituals', st1: 'Getting started: five games the children already know', st1s: 'The rules stay the same; only the words change.', st2: 'The twenty other games', search: 'Search for a game or a word', sph: 'flag, colours, hoops…',
       all: 'All', mom: { 'é': 'Warm-up', 'j': 'Main game', 'r': 'Cool-down' }, theme: 'Theme', allth: 'All themes', none: 'No game matches. Clear the search or choose “All”.',
-      back24: '‹ The 24 games', inten: 'intensity', de: '{} to {}', but: "The child's goal", vid: 'Watch the game in 30 seconds', film: 'The game in pictures', which: 'With which theme?', base: 'base', change: 'What changes',
+      back24: '‹ The games', inten: 'intensity', de: '{} to {}', but: "The child's goal", vid: 'Watch the game in 30 seconds', film: 'The game in pictures', which: 'With which theme?', base: 'base', change: 'What changes',
       dire: 'What is said', ens: 'The teacher says', el: 'The child says', disp: 'Set-up and equipment', mener: 'Running the game', regle: 'Rule to know', vig: 'Watch out', room: 'Run this game in the hall',
       vocab: 'Vocabulary: ', reserve: 'Extra words', fc: 'Printable flashcards and sounds', objobs: 'Aims and observation', langue: 'Language aim', al: 'Language activity', corps: 'Movement aim',
       obs: 'What the teacher looks for', vars: 'Variations', simp: 'Easier', comp: 'Harder', intens: 'More or less intense', altname: 'Name in the French handbook: ', adapted: 'The whole sheet is written for this theme.', basethm: "The game's base theme. Choosing another theme rewrites the whole sheet.", also: 'With this theme', vidbase: 'filmed with the theme: ', basemore: 'Other versions of the game and its extras are described with the base theme: ', listen: 'Listen: ',
@@ -111,7 +111,7 @@
     if (t.fc) h += '<div class="btns"><a class="btn" href="../#' + esc(t.fc) + '">' + L.fc + '</a></div>';
     return h;
   }
-  function row(g, href, sub) { return '<li><a class="row" href="' + href + '"><span class="num m' + MC[g.m] + '">' + g.n + '</span><span class="tx"><b>' + esc(g.titre) + '</b><span>' + esc(sub || (M.thn[g.theme] + ' · ' + g.duree)) + '</span></span><span class="go" aria-hidden="true"></span></a></li>'; }
+  function row(g, href, sub) { return '<li><a class="row" href="' + href + '"><span class="num m' + MC[g.m] + '">' + (g.n || '★') + '</span><span class="tx"><b>' + esc(g.titre) + '</b><span>' + esc(sub || (M.thn[g.theme] + ' · ' + g.duree)) + '</span></span><span class="go" aria-hidden="true"></span></a></li>'; }
   function dots(a, b) { var d = function (n) { return '●●●'.slice(0, n) + '○○○'.slice(0, 3 - n); }; return a === b ? d(a) : L.de.replace('{}', d(a)).replace('{}', d(b)); }
   function top(kick, h1, back) { return '<div class="top">' + (back ? '<a class="small" href="' + back[0] + '">' + back[1] + '</a>' : '') + (kick ? '<span class="kick">' + kick + '</span>' : '') + '<h1>' + esc(h1) + '</h1></div>'; }
   function thChip(id) { return cap(M.thn[id].replace(/^(Les |Le |La |L'|Se |The )/, '')); }
@@ -127,6 +127,10 @@
       return fold(g.titre + ' ' + g.titre_fr + ' ' + g.en + ' ' + M.thn[g.theme] + ' ' + g.dispositif + ' ' + words).indexOf(q) >= 0;
     });
     if (!out.length) return '<p class="empty">' + L.none + '</p>';
+    if (!q && !st.mom && !st.th && out.some(function (g) { return g.start; })) {          /* cahier n° 14 : « Démarrer » en tête, puis les autres jeux */
+      var li = function (gs) { return '<ul class="list two">' + gs.map(function (g) { return row(g, H('jeu/' + g.k)); }).join('') + '</ul>'; };
+      return '<h3 class="grp">' + L.st1 + '</h3><p class="small">' + L.st1s + '</p>' + li(out.filter(function (g) { return g.start; })) + '<h3 class="grp">' + L.st2 + '</h3>' + li(out.filter(function (g) { return !g.start; }));
+    }
     return '<ul class="list two">' + out.map(function (g) { return row(g, H('jeu/' + g.k + (st.th && st.th !== g.theme ? '/' + st.th : ''))); }).join('') + '</ul>';
   }
   function pspec(theme, niv, ks) { return (theme || '-') + '~' + (niv || '-') + '~' + ks.join('.'); }
@@ -203,11 +207,11 @@
       g.items.map(function (c) { var it = M.items[c]; return '<p><span class="pill">' + c + '</span>' + (it ? esc(it.cp) + (it.gs && it.gs !== '—' ? ' <span class="small">(' + L.gsl + esc(it.gs) + ')</span>' : '') : '') + '</p>'; }).join('');
     var alt = LANG === 'fr' ? '<b>' + esc(g.en) + '</b> [' + esc(g.enpr) + ']' : '<b>' + esc(g.titre_fr) + '</b>';
     var more = v && (g0.autres.length || g0.extra.length) ? '<p class="small" style="margin-top:12px">' + L.basemore + '<a href="' + H('jeu/' + k) + '">' + esc(thChip(g0.theme)) + '</a>.</p>' : '';
-    app.innerHTML = '<div class="hero" style="background:' + col + '"><a class="back" href="' + H() + '">' + L.back24 + '</a><h1>' + g.n + ' · ' + esc(g.titre) + '</h1><span class="meta">' + esc(cap(g.place)) + ' · ' + esc(g.duree) + ' · ' + esc(g.niveau) + ' · ' + L.inten + ' ' + dots(g.inten[0], g.inten[1]) + '</span></div>' +
+    app.innerHTML = '<div class="hero" style="background:' + col + '"><a class="back" href="' + H() + '">' + L.back24 + '</a><h1>' + (g.n ? g.n + ' · ' : '') + esc(g.titre) + '</h1><span class="meta">' + esc(cap(g.place)) + ' · ' + esc(g.duree) + ' · ' + esc(g.niveau) + ' · ' + L.inten + ' ' + dots(g.inten[0], g.inten[1]) + '</span></div>' +
       '<div class="thbar"><div class="thl"><b>' + L.theme + ' : ' + esc(M.thn[cur]) + '</b><span>' + (v ? L.adapted : L.basethm) + '</span></div><div class="chips">' + chips + '</div></div><div id="vid"></div>' +
       '<div class="but' + cg('but') + '"><b>' + L.but + tg('but') + '</b>' + esc(g.but) + '</div>' + (v ? '<div class="change chg"><b class="small">' + L.change + '</b><br>' + v.h + '</div>' : '') +
       (!v ? g0.aussi.map(function (a) { return '<div class="change"><b class="small">' + L.also + '</b><br>' + a.h + (a.ph.length ? '<br>' + a.ph.map(sayInline).join(' · ') : '') + '</div>'; }).join('') : '') +
-      '<div class="btns"><button class="btn pri" id="vbtn"><span class="tri" aria-hidden="true"></span>' + L.vid + (v ? ' · ' + L.vidbase + esc(thChip(g0.theme).toLowerCase()) : '') + '</button></div>' +
+      '<div class="btns"><button class="btn pri" id="vbtn"><span class="tri" aria-hidden="true"></span>' + L.vid + (v ? ' · ' + L.vidbase + esc(thChip(g0.theme).toLowerCase()) : '') + '</button></div>' + (g0.vplus || []).map(function (x, i) { return '<div class="btns"><button class="btn" data-vplus="' + i + '"><span class="tri" aria-hidden="true"></span>' + esc(x.t) + '</button></div>'; }).join('') +
       '<h2>' + L.film + tg('vues') + '</h2><div class="film" style="--n:' + g.vues.length + '">' + g.vues.map(function (u, i) { return '<div class="vue' + cg('vues') + '">' + u.svg + '<div class="cap"><span class="n">' + (i + 1) + '</span><span>' + esc(u.fr) + '</span></div></div>'; }).join('') + '</div>' +
       '<h2>' + L.mener + tg('mener', 'regle') + '</h2>' + g.mener.map(function (m) { return '<div class="card' + cg('mener') + '"><b>' + m.t + '</b>' + m.h + '</div>'; }).join('') + card('regle', L.regle, g.regle) +
       '<h2>' + L.dire + tg('adulte', 'eleve') + '</h2><div class="who">' + L.ens + '</div>' + (v && !ch.adulte ? v.ph.map(function (s) { return ph(s); }).join('') : '') + g.adulte.map(function (s) { return ph(s); }).join('') +
@@ -218,8 +222,9 @@
       '<h2>' + L.vocab + esc(M.thn[cur].toLowerCase()) + '</h2>' + vocab(cur) + det(L.objobs + tg('langue', 'observe'), obj) + det(L.vars + tg('simp', 'comp', 'intens'), vars) + g.extra.map(function (x) { return det(esc(x.t), x.h); }).join('') + more +
       '<p class="small" style="margin-top:14px">' + L.altname + alt + '</p><div class="btns stick"><a class="btn acc" href="' + H('go/j/' + g.k + (v ? '~' + cur : '') + '/0') + '">' + L.room + '</a></div>';
     var vb = document.getElementById('vbtn'), showVid = function (auto) { document.getElementById('vid').innerHTML = '<div class="video"><video controls playsinline preload="metadata"' + (auto ? ' autoplay' : '') + ' src="' + esc(g.video) + '"></video></div>'; vb.parentNode.style.display = 'none'; };
-    vb.addEventListener('click', function () { showVid(true); var b = document.getElementById('vid'); if (b.scrollIntoView) b.scrollIntoView({ block: 'center' }); });
-    if (FLAGS.video) showVid(false);            /* le QR code de la fiche papier ouvre la fiche, vidéo en tête */
+    if (!g.video) { if (vb) vb.parentNode.style.display = 'none'; } else vb.addEventListener('click', function () { showVid(true); var b = document.getElementById('vid'); if (b.scrollIntoView) b.scrollIntoView({ block: 'center' }); });
+    if (FLAGS.video && g.video) showVid(false);
+    app.querySelectorAll('[data-vplus]').forEach(function (b) { b.addEventListener('click', function () { var x = g0.vplus[+b.getAttribute('data-vplus')]; document.getElementById('vid').innerHTML = '<div class="video"><video controls playsinline autoplay preload="metadata" src="' + esc(x.src) + '"></video></div>'; var d = document.getElementById('vid'); if (d.scrollIntoView) d.scrollIntoView({ block: 'center' }); }); });            /* le QR code de la fiche papier ouvre la fiche, vidéo en tête */
     app.querySelectorAll('[data-th]').forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-th'); if (id === cur) return; keepScroll = true; flash = true; location.replace(H('jeu/' + k + (id === g0.theme ? '' : '/' + id))); }); });
     var on = app.querySelector('.thbar [aria-pressed="true"]'); if (on && on.scrollIntoView) { var bar = on.parentNode; bar.scrollLeft = Math.max(0, on.offsetLeft - 40); }
     if (flash) { flash = false; app.classList.remove('flash'); void app.offsetWidth; app.classList.add('flash'); }
@@ -282,7 +287,7 @@
       var known = !!S.n[g.k], again = !!S.suite[g.k];
       var bonus = prep.mode === 'connus' ? (known ? 1.5 : 0) + (again ? 2 : 0) : (known ? 0 : 1.5);
       return { g: g, sc: sc, tot: (sc ? sc + bonus : 0), known: known, again: again };
-    }).sort(function (a, b) { return b.tot - a.tot || a.g.n - b.g.n; });
+    }).sort(function (a, b) { return b.tot - a.tot || (a.g.n || 99) - (b.g.n || 99); });
   }
   function slots() { return prep.niv === 'cpl' ? ['é', 'j', 'j', 'r'] : ['é', 'j', 'r']; }       /* 30 minutes, trois jeux ; format long du CP : 45 minutes, quatre jeux */
   function proposal() {
@@ -397,7 +402,7 @@
     app.innerHTML = top(L.knote, M.thn[s.theme], [H('carnet'), L.backcar]) + '<p class="small">' + esc(fdate(s.d)) + (s.niv ? ' · ' + s.niv.toUpperCase() : '') + '</p>' +
       s.jeux.map(function (j, n) {
         var g = G[j.k];
-        return '<div class="card nc"><h2 style="margin:0 0 6px">' + g.n + ' · ' + esc(shortT(g)) + '</h2><div class="who">' + L.next + '</div><div class="chips">' + ['tel', 'simp', 'comp'].map(function (v) { return '<button class="chip" data-suite="' + n + ':' + v + '" aria-pressed="' + (j.suite === v) + '">' + cap(L.suite[v]) + '</button>'; }).join('') + '</div>' +
+        return '<div class="card nc"><h2 style="margin:0 0 6px">' + (g.n ? g.n + ' · ' : '') + esc(shortT(g)) + '</h2><div class="who">' + L.next + '</div><div class="chips">' + ['tel', 'simp', 'comp'].map(function (v) { return '<button class="chip" data-suite="' + n + ':' + v + '" aria-pressed="' + (j.suite === v) + '">' + cap(L.suite[v]) + '</button>'; }).join('') + '</div>' +
           '<div class="who">' + L.seen + '</div>' + g.items.map(function (c) { return '<div class="orow"><span><span class="pill">' + c + '</span>' + esc(M.items[c] ? M.items[c].cp : '') + '</span><div class="seg">' + [3, 2, 1].map(function (v) { return '<button data-obs="' + n + ':' + c + ':' + v + '" aria-pressed="' + ((j.obs || {})[c] === v) + '">' + L.lev[v] + '</button>'; }).join('') + '</div></div>'; }).join('') + '</div>';
       }).join('') +
       '<div class="search"><label for="nt">' + L.free + '</label><textarea id="nt" rows="4" placeholder="' + esc(L.freeph) + '">' + esc(s.note || '') + '</textarea></div>' +
@@ -569,7 +574,7 @@
       d1: "Ce manuel n'a ni compte, ni publicité, ni mesure d'audience. Il ne reçoit aucune donnée, à une exception près : l'enregistrement de votre voix quand vous utilisez Voice check.",
       dno: "Il n'enregistre rien sur la classe ni sur les élèves : les relevés se tiennent sur le papier, avec la grille de classe et le passeport de l'élève du manuel.",
       dvoice2: "Voice check envoie l'enregistrement de votre voix au service de langomove.fr (association Planet Citizens), qui l'analyse puis le supprime immédiatement : aucun son n'est conservé. Comme tout serveur web, celui de langomove.fr voit l'adresse IP de votre appareil ; il s'en sert pour limiter le nombre d'essais (trente par minute). Quand vous ouvrez Voice check, le manuel vérifie d'abord que ce service répond, sans rien lui envoyer ; aucun son ne part avant votre accord. Si ce service ne répond pas, le manuel propose la reconnaissance vocale du navigateur, qui peut envoyer votre voix à son éditeur (Google, Apple) : il vous le dit aussi. « Je m'écoute » n'envoie rien. Voice check n'est pas fait pour les élèves.",
-      derasep: 'Confirmer : effacer le Voice check et les sons gardés', ml: 'Mentions légales', mlinc: "Page à compléter : il manque l'adresse du siège, le numéro RNA, le nom du directeur de la publication, et l'adresse postale et le téléphone de l'hébergeur du manuel."
+      derasep: 'Confirmer : effacer le Voice check et les sons gardés', ml: 'Mentions légales', mlinc: "Page à compléter : il manque l'adresse postale et le téléphone de l'hébergeur du manuel."
     },
     en: {
       tool1: 'A tool for the teacher', matl: 'Equipment:', lieul: 'Where:', lieux: { salle: 'hall, gym or playground', classe: 'hall, gym or playground; also in the classroom', sol: 'indoors only, on a clean floor' }, prepbtn2: 'Plan a session in two questions', rit: '5-minute rituals', vtag: 'Practise saying the phrases: Voice check tells you whether you would be understood, and what would bring you closer to the accent you chose.',
@@ -600,7 +605,7 @@
       d1: 'This handbook has no account, no advertising and no audience measurement. It receives no data, with one exception: the recording of your voice when you use Voice check.',
       dno: 'It records nothing about the class or the pupils: progress is kept on paper, with the class grid and the pupil passport of the handbook.',
       dvoice2: 'Voice check sends the recording of your voice to the langomove.fr service (Planet Citizens association), which analyses it and deletes it immediately: no sound is kept. Like any web server, langomove.fr sees your device’s IP address; it uses it to limit the number of tries (thirty a minute). When you open Voice check, the handbook first checks that this service answers, without sending it anything; no sound leaves before you agree. If that service does not answer, the handbook offers the browser’s speech recognition, which may send your voice to its maker (Google, Apple): it tells you that too. “I listen to myself” sends nothing. Voice check is not meant for pupils.',
-      derasep: 'Confirm: erase Voice check and the saved sounds', ml: 'Legal notice', mlinc: 'Page to be completed: the registered address, the RNA number, the name of the publication director, and the postal address and phone number of the handbook’s host are missing.'
+      derasep: 'Confirm: erase Voice check and the saved sounds', ml: 'Legal notice', mlinc: 'Page to be completed: the postal address and phone number of the handbook’s host are missing.'
     }
   };
   Object.keys(TX2).forEach(function (l) { Object.keys(TX2[l]).forEach(function (k) { T[l][k] = TX2[l][k]; }); });
